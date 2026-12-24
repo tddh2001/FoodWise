@@ -1,0 +1,268 @@
+/* Hiệu ứng chuyển động của FoodWise.
+   Nhẹ nhàng, không nhấp nháy, không làm người dùng giật mình (design-spec D-05).
+   Người dùng bật "giảm chuyển động" trong hệ điều hành thì mọi hiệu ứng tắt (A-10). */
+
+/* ---------- Các kiểu chuyển động ---------- */
+
+/* Hiện dần và trượt nhẹ từ dưới lên */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Chỉ hiện dần (dùng ở biểu mẫu, vì trượt sẽ làm nút Lưu ở cạnh dưới bị lệch) */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Khung mở ra từ trên xuống */
+@keyframes fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hộp thoại phóng nhẹ từ giữa ra */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cột biểu đồ mọc từ 0 lên chiều cao thật */
+@keyframes grow-up {
+  from {
+    height: 0;
+  }
+}
+
+/* Thanh ngang dài dần từ trái sang */
+@keyframes grow-right {
+  from {
+    width: 0;
+  }
+}
+
+/* Biểu tượng mục điều hướng đang chọn nảy nhẹ một lần */
+@keyframes nudge {
+  40% {
+    transform: translateY(-3px) scale(1.08);
+  }
+}
+
+/* Ô nhập bị lỗi lắc nhẹ để người dùng chú ý */
+@keyframes shake {
+  20%, 60% {
+    transform: translateX(-4px);
+  }
+  40%, 80% {
+    transform: translateX(4px);
+  }
+}
+
+/* ---------- Mở trang: các phần hiện lần lượt ---------- */
+
+.layout-main .page > *,
+.layout-start .page > * {
+  animation: fade-up var(--motion-medium) var(--ease-out) backwards;
+}
+
+.layout-form .page > * {
+  animation: fade-in var(--motion-medium) ease-out backwards;
+}
+
+.page > :nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+.page > :nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+.page > :nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+.page > :nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+.page > :nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+.page > :nth-child(n + 7) { animation-delay: calc(var(--motion-stagger) * 6); }
+
+/* Các dòng trong danh sách cũng hiện lần lượt (tối đa 8 dòng đầu có độ trễ) */
+.food-table > li,
+.divided-list > li,
+.stat-grid > * {
+  animation: fade-up var(--motion-medium) var(--ease-out) backwards;
+}
+
+.food-table > li:nth-child(2),
+.divided-list > li:nth-child(2),
+.stat-grid > :nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+.food-table > li:nth-child(3),
+.divided-list > li:nth-child(3),
+.stat-grid > :nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+.food-table > li:nth-child(4),
+.divided-list > li:nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+.food-table > li:nth-child(5),
+.divided-list > li:nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+.food-table > li:nth-child(6),
+.divided-list > li:nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+.food-table > li:nth-child(7),
+.divided-list > li:nth-child(7) { animation-delay: calc(var(--motion-stagger) * 6); }
+.food-table > li:nth-child(n + 8),
+.divided-list > li:nth-child(n + 8) { animation-delay: calc(var(--motion-stagger) * 7); }
+
+/* ---------- Biểu đồ ---------- */
+
+.chart-bar {
+  animation: grow-up var(--motion-slow) var(--ease-out) backwards;
+}
+
+/* Cột "Đã bỏ" mọc sau cột "Đã dùng" một chút; cột sau mọc sau cột trước */
+.chart-bar.discarded { animation-delay: 80ms; }
+.chart-column:nth-child(2) .chart-bar { animation-delay: 120ms; }
+.chart-column:nth-child(2) .chart-bar.discarded { animation-delay: 200ms; }
+.chart-column:nth-child(3) .chart-bar { animation-delay: 240ms; }
+.chart-column:nth-child(3) .chart-bar.discarded { animation-delay: 320ms; }
+.chart-column:nth-child(4) .chart-bar { animation-delay: 360ms; }
+.chart-column:nth-child(4) .chart-bar.discarded { animation-delay: 440ms; }
+.chart-column:nth-child(n + 5) .chart-bar { animation-delay: 480ms; }
+.chart-column:nth-child(n + 5) .chart-bar.discarded { animation-delay: 560ms; }
+
+/* Số trên đầu cột hiện ra sau khi cột mọc xong */
+.chart-bar-value {
+  animation: fade-in var(--motion-medium) ease-out backwards;
+  animation-delay: var(--motion-slow);
+}
+
+.hbar-fill {
+  animation: grow-right var(--motion-slow) var(--ease-out) backwards;
+  animation-delay: 150ms;
+}
+
+/* ---------- Nút, thẻ, lựa chọn ---------- */
+
+.button,
+.chip,
+.choice,
+.segmented label,
+.main-nav li a,
+.input {
+  transition:
+    background-color var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out,
+    color var(--motion-fast) ease-out,
+    box-shadow var(--motion-fast) ease-out,
+    transform var(--motion-fast) ease-out;
+}
+
+/* Bấm nút thì nút lún nhẹ */
+.button:active:not(:disabled),
+.chip:active,
+.choice:active {
+  transform: scale(0.97);
+}
+
+/* Ô nhập đang gõ có quầng sáng nhẹ màu xanh */
+.input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
+}
+
+/* Chỉ máy có chuột: thẻ nổi lên khi rê chuột */
+@media (hover: hover) {
+  .food-row,
+  .journal-row,
+  .simple-row,
+  .link-card,
+  .stat-card {
+    transition: transform var(--motion-medium) var(--ease-out), box-shadow var(--motion-medium) var(--ease-out);
+  }
+
+  .food-row:hover,
+  .journal-row:hover,
+  .simple-row:hover,
+  .link-card:hover,
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  /* Trên máy tính, danh sách thực phẩm là bảng: dòng chỉ đổi nền, không nổi lên */
+  @media (min-width: 768px) {
+    .food-row:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  /* Mũi tên ở "Đã hết (N)" nhích sang phải */
+  .link-card .icon {
+    transition: transform var(--motion-medium) var(--ease-out);
+  }
+
+  .link-card:hover .icon {
+    transform: translateX(4px);
+  }
+}
+
+/* Biểu tượng của mục điều hướng đang chọn nảy nhẹ khi mở trang */
+.main-nav li a[aria-current="page"] .icon {
+  animation: nudge 500ms var(--ease-out) 200ms;
+}
+
+/* ---------- Khung mở ra, lỗi ---------- */
+
+details.more > summary .icon {
+  transition: transform var(--motion-medium) var(--ease-out);
+}
+
+details.more[open] > .details-body,
+details.link-details[open] > .table-scroll,
+.filter-panel {
+  animation: fade-down var(--motion-medium) var(--ease-out);
+}
+
+.input[aria-invalid="true"] {
+  animation: shake 300ms ease-in-out;
+}
+
+.field-error:not(:empty) {
+  animation: fade-down var(--motion-medium) var(--ease-out);
+}
+
+/* ---------- Hộp thoại và thông báo ---------- */
+
+.dialog[open] {
+  animation: pop-in var(--motion-medium) var(--ease-out);
+}
+
+.dialog[open]::backdrop {
+  animation: fade-in var(--motion-medium) ease-out;
+}
+
+/* Thông báo trượt lên khi hiện, trượt xuống khi ẩn (class "visible" do showToast thêm vào) */
+.toast {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--motion-medium) var(--ease-out),
+    transform var(--motion-medium) var(--ease-out),
+    visibility var(--motion-medium);
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: none;
+}

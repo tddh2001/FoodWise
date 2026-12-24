@@ -38,6 +38,32 @@ function foodMetaText(food) {
   return food.location ? food.group + " · " + food.location : food.group;
 }
 
+// Người dùng có bật "giảm chuyển động" trong hệ điều hành không (A-10)
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// Hiệu ứng số đếm dần từ 0 lên target trong khoảng 0,6 giây
+function countUp(element, target) {
+  if (target <= 0 || prefersReducedMotion()) {
+    element.textContent = String(target);
+    return;
+  }
+  const duration = 600;
+  const startTime = performance.now();
+  function step(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    // Chạy nhanh lúc đầu, chậm dần về cuối
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = String(Math.round(target * eased));
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    }
+  }
+  element.textContent = "0";
+  requestAnimationFrame(step);
+}
+
 // Khung trạng thái trống: một câu và các nút tùy chọn
 function emptyState(message, ...actions) {
   return el("div", { class: "empty-state" }, el("p", { text: message }), actions.length ? el("div", { class: "button-row" }, actions) : null);

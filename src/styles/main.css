@@ -1851,8 +1851,9 @@ details.more > .details-body {
   box-shadow: var(--shadow-overlay);
 }
 
-.toast:empty {
-  display: none;
+/* Thông báo luôn có mặt để trượt vào/ra được; khi chưa hiện thì ẩn khỏi mắt */
+.toast:not(.visible) {
+  visibility: hidden;
 }
 
 @media (min-width: 768px) {

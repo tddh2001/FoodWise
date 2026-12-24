@@ -7,6 +7,7 @@
   <title>Tổng quan · FoodWise</title>
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
 </head>
 <body class="layout-main">
   <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
@@ -168,17 +169,19 @@
       area.append(
         el("div", { class: "pill-select" }, icon("calendar_today"), periodSelect),
         el("div", { class: "stat-grid" },
-          statCard(String(counts.used), "Lần đã dùng", "used"),
-          statCard(String(counts.discarded), "Lần đã bỏ", ""),
+          statCard(counts.used, "Lần đã dùng", "used"),
+          statCard(counts.discarded, "Lần đã bỏ", ""),
           el("div", { class: "card stat-card stat-wide" }, el("p", { class: "stat-label", text: topText })),
         ),
       );
     }
 
-    // Thẻ số liệu: con số lớn + nhãn + dòng ghi đơn vị (P-06)
-    function statCard(valueText, label, valueClass) {
+    // Thẻ số liệu: con số lớn (đếm dần từ 0) + nhãn + dòng ghi đơn vị (P-06)
+    function statCard(value, label, valueClass) {
+      const number = el("span", { class: "stat-value " + valueClass });
+      countUp(number, value);
       return el("div", { class: "card stat-card" },
-        el("span", { class: "stat-value " + valueClass, text: valueText }),
+        number,
         el("span", { class: "stat-label", text: label }),
         el("span", { class: "meta", text: "đơn vị: lần ghi nhận" }),
       );

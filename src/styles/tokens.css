@@ -123,4 +123,11 @@
   /* Bóng */
   --shadow-raised: 0 1px 2px rgba(31, 38, 32, 0.08), 0 1px 3px rgba(31, 38, 32, 0.06);
   --shadow-overlay: 0 8px 24px rgba(31, 38, 32, 0.16);
+
+  /* Chuyển động (chưa có trong DESIGN.md, thêm khi làm hiệu ứng) */
+  --motion-fast: 150ms;    /* đổi màu nút, viền ô chọn */
+  --motion-medium: 300ms;  /* thông báo, hộp thoại, khung mở ra */
+  --motion-slow: 600ms;    /* cột biểu đồ mọc lên, số đếm dần */
+  --motion-stagger: 60ms;  /* khoảng cách giữa các phần hiện lần lượt */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }

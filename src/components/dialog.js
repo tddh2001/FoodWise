@@ -122,10 +122,15 @@ function showThresholdDialog() {
 }
 
 // Thông báo ngắn, tự ẩn sau vài giây; trình đọc màn hình đọc to nhờ aria-live (A-07)
+// Thông báo trượt lên nhờ class "visible" (xem animations.css), sau 5 giây trượt xuống rồi xóa chữ.
 let toastTimer = null;
 function showToast(message) {
   const toast = document.getElementById("toast");
+  toast.classList.add("visible");
   toast.textContent = message;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.textContent = ""; }, 5000);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("visible");
+    toastTimer = setTimeout(() => { toast.textContent = ""; }, 300);
+  }, 5000);
 }
