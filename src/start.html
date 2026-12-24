@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- SCR-001 — Bắt đầu. Chỉ dùng khi ứng dụng chưa có dữ liệu (UF-01). -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bắt đầu · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-start">
+  <main id="app" class="app-main">
+    <div class="page start-page">
+      <div class="start-logo">
+        <div class="start-logo-tile"><span data-icon="nutrition"></span></div>
+        <span>FoodWise</span>
+      </div>
+      <h1>Chào mừng đến với FoodWise</h1>
+      <p class="muted">Ghi lại thực phẩm trong nhà, biết món nào cần dùng trước và xem gia đình đã bỏ đi bao nhiêu.</p>
+
+      <div class="start-actions">
+        <a href="food-form.html?mode=add" class="button button-primary button-block">Thêm thực phẩm đầu tiên</a>
+        <button type="button" class="button button-block" id="sample-button"><span>Dùng thử với dữ liệu mẫu</span></button>
+      </div>
+      <a href="data.html" class="start-restore">Khôi phục từ tệp sao lưu</a>
+
+      <ul class="card divided-list">
+        <li class="note-row">
+          <span data-icon="smartphone"></span>
+          <span class="muted">Dữ liệu chỉ lưu trên thiết bị này. Hãy sao lưu thường xuyên.</span>
+        </li>
+        <li class="note-row">
+          <span data-icon="calendar_today"></span>
+          <span class="muted">Ngày bạn nhập chỉ để nhắc việc. FoodWise không đánh giá thực phẩm còn dùng được hay không.</span>
+        </li>
+      </ul>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Bắt đầu -->
+  <script>
+    drawIcons();
+    if (startPage(false)) {
+      // Đã có dữ liệu thì không cần màn Bắt đầu nữa
+      if (!isDataEmpty(appData)) {
+        location.replace("index.html");
+      }
+      const sampleButton = document.getElementById("sample-button");
+      sampleButton.addEventListener("click", () => loadSampleData(sampleButton));
+    }
+  </script>
+</body>
+</html>

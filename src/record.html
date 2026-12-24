@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<!-- SCR-007 — Ghi nhận dùng / bỏ (FR-06, FR-07, BR-03, BR-04).
+     Địa chỉ: record.html?id=<mã món>&type=used       (đã dùng)
+              record.html?id=<mã món>&type=discarded  (bỏ đi) -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghi nhận · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-form">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại): "Hủy" bên trái, tiêu đề ở giữa -->
+  <header class="mobile-header form-header">
+    <a href="index.html" class="header-back cancel-link">Hủy</a>
+    <span class="header-title" id="header-title">Ghi nhận</span>
+  </header>
+
+  <!-- Điều hướng chính: trên điện thoại được ẩn ở trang biểu mẫu -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <form class="card form form-card" id="record-form" novalidate>
+        <!-- Trên điện thoại tiêu đề đã nằm ở thanh trên cùng -->
+        <h1 class="card-title mobile-visually-hidden" id="page-title">Ghi nhận</h1>
+
+        <!-- Món đang ghi nhận: ô biểu tượng, tên, trạng thái, số còn lại -->
+        <div class="record-summary">
+          <div class="record-icon" id="record-icon"></div>
+          <div class="section" id="food-summary"></div>
+        </div>
+
+        <!-- Số lượng (điền sẵn bằng số còn lại), đơn vị, nút "Dùng hết" / "Bỏ hết" -->
+        <div class="field" data-field="quantity">
+          <label for="quantity-input" id="quantity-label">Số lượng</label>
+          <div class="quantity-row">
+            <input type="text" id="quantity-input" class="input quantity-input" inputmode="decimal" autocomplete="off"
+              aria-describedby="quantity-error">
+            <select id="unit-select" class="input" aria-label="Đơn vị"></select>
+            <span class="unit-chip" id="unit-chip" hidden></span>
+            <button type="button" class="button all-button" id="all-button">Dùng hết</button>
+          </div>
+          <p class="field-error" id="quantity-error"></p>
+        </div>
+        <div class="unit-error" data-field="unit"><p class="field-error"></p></div>
+
+        <!-- Chỉ hiện khi bỏ đi: lý do bắt buộc (BR-04), "Lý do khác" có ô mô tả không bắt buộc (UD-15) -->
+        <div class="section" id="reason-area" hidden>
+          <fieldset class="field" data-field="reason" aria-describedby="reason-error">
+            <legend>Lý do (bắt buộc)</legend>
+            <div class="choice-list" id="reason-choices"></div>
+            <p class="field-error" id="reason-error"></p>
+          </fieldset>
+          <div class="field" data-field="reasonNote" id="reason-note-field" hidden>
+            <label for="reason-note-input">Mô tả lý do (không bắt buộc)</label>
+            <textarea id="reason-note-input" class="input" maxlength="200" aria-describedby="reason-note-error"></textarea>
+            <p class="field-error" id="reason-note-error"></p>
+          </div>
+        </div>
+
+        <div class="field" data-field="date">
+          <label for="date-input">Ngày ghi nhận</label>
+          <input type="date" id="date-input" class="input" aria-describedby="date-hint date-error">
+          <p class="field-hint" id="date-hint">Mặc định là hôm nay. Có thể chọn ngày trước đó.</p>
+          <p class="field-error" id="date-error"></p>
+        </div>
+
+        <!-- Điện thoại: nút Xác nhận dính ở cạnh dưới, "Hủy" ở thanh trên. Máy tính: hai nút cuối thẻ. -->
+        <div class="form-actions">
+          <a href="index.html" class="button cancel-button cancel-link">Hủy</a>
+          <button type="submit" class="button button-primary">Xác nhận</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Ghi nhận -->
+  <script>
+    const form = document.getElementById("record-form");
+    const quantityInput = document.getElementById("quantity-input");
+    const unitSelect = document.getElementById("unit-select");
+    const dateInput = document.getElementById("date-input");
+    const noteInput = document.getElementById("reason-note-input");
+
+    // Phần đầu: tên món, trạng thái, số còn lại
+    function renderSummary(food, type, today) {
+      document.getElementById("record-icon").classList.add(type);
+      document.getElementById("record-icon").appendChild(icon(TRANSACTION_TYPES[type].icon));
+      document.getElementById("food-summary").append(
+        el("p", { class: "card-title", text: food.name }),
+        statusBlock(food, today),
+        el("p", { class: "muted", text: "Còn lại: " + formatQuantity(food.quantity, food.unit) }),
+      );
+    }
+
+    // Ô đơn vị: chỉ có một lựa chọn (quả, hộp…) thì hiện như ô chữ; g/kg hoặc ml/lít thì cho chọn
+    function setUpUnits(food) {
+      const units = getCompatibleUnits(food.unit);
+      for (const unit of units) {
+        unitSelect.appendChild(el("option", { value: unit, text: unit }));
+      }
+      unitSelect.value = food.unit;
+      if (units.length === 1) {
+        unitSelect.hidden = true;
+        const chip = document.getElementById("unit-chip");
+        chip.textContent = food.unit;
+        chip.hidden = false;
+      }
+    }
+
+    // Năm lựa chọn lý do bỏ đi
+    function setUpReasons() {
+      document.getElementById("reason-area").hidden = false;
+      const noteField = document.getElementById("reason-note-field");
+      const choices = document.getElementById("reason-choices");
+      for (const reason of DISCARD_REASONS) {
+        const radio = el("input", { type: "radio", name: "reason", value: reason.key });
+        radio.addEventListener("change", () => { noteField.hidden = reason.key !== "other"; });
+        choices.appendChild(el("label", { class: "choice" }, radio, reason.label));
+      }
+    }
+
+    // Lưu giao dịch rồi quay về trang đã mở
+    function saveRecord(food, type, returnUrl) {
+      const reasonInput = form.querySelector("input[name=reason]:checked");
+      const values = {
+        type: type,
+        quantityText: quantityInput.value,
+        unit: unitSelect.value,
+        date: dateInput.value,
+        reason: reasonInput ? reasonInput.value : "",
+        reasonNote: noteInput.value,
+      };
+      const errors = validateTransactionForm(food, values, todayString());
+      if (showFormErrors(form, errors)) {
+        return;
+      }
+      if (!commitChange(() => addTransaction(appData, food, values))) {
+        showSaveErrorDialog(); // Tồn kho không bị trừ
+        return;
+      }
+      // Lấy lại món sau khi lưu (commitChange có thể đã thay appData)
+      const savedFood = findFood(appData, food.id);
+      const amountText = formatNumber(parseQuantity(values.quantityText)) + " " + values.unit;
+      const action = type === "used" ? "Đã ghi nhận dùng " : "Đã ghi nhận bỏ đi ";
+      const after = savedFood.quantity === 0
+        ? " Món đã chuyển sang Đã hết."
+        : " Còn " + formatQuantity(savedFood.quantity, savedFood.unit) + ".";
+      goToPage(returnUrl, action + amountText + " " + savedFood.name + "." + after);
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      const type = getQueryParam("type") === "discarded" ? "discarded" : "used";
+      const isUsed = type === "used";
+      const food = findFood(appData, getQueryParam("id"));
+      const returnUrl = getReturnUrl("index.html");
+      const title = isUsed ? "Ghi nhận đã dùng" : "Ghi nhận bỏ đi";
+
+      document.title = title + " · FoodWise";
+      document.getElementById("header-title").textContent = title;
+      for (const link of document.querySelectorAll(".cancel-link")) {
+        link.href = returnUrl;
+      }
+
+      if (!food || food.quantity <= 0) {
+        document.getElementById("page-title").textContent = "Không ghi nhận được";
+        form.replaceWith(emptyState("Món này không còn hoặc đã hết.",
+          linkButton("Về danh sách thực phẩm", "kitchen", "foods.html", "button")));
+      } else {
+        const today = todayString();
+        const remainingText = formatQuantity(food.quantity, food.unit);
+        document.getElementById("page-title").textContent = title + ": " + food.name;
+        document.getElementById("quantity-label").textContent = isUsed ? "Số lượng đã dùng" : "Số lượng bỏ đi";
+        renderSummary(food, type, today);
+        setUpUnits(food);
+        if (!isUsed) {
+          setUpReasons();
+        }
+
+        // Số lượng điền sẵn bằng số còn lại (P-03)
+        quantityInput.value = formatNumber(fromBaseAmount(food.quantity, food.unit));
+        dateInput.value = today;
+        dateInput.max = today;
+
+        // Nút "Dùng hết" / "Bỏ hết": điền lại toàn bộ số còn lại
+        const allButton = document.getElementById("all-button");
+        allButton.textContent = isUsed ? "Dùng hết" : "Bỏ hết";
+        allButton.setAttribute("aria-label", (isUsed ? "Dùng hết " : "Bỏ hết ") + remainingText);
+        allButton.addEventListener("click", () => {
+          unitSelect.value = food.unit;
+          quantityInput.value = formatNumber(fromBaseAmount(food.quantity, food.unit));
+          form.querySelector("button[type=submit]").focus();
+        });
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          saveRecord(food, type, returnUrl);
+        });
+
+        // Con trỏ đặt sẵn ở ô số lượng, chữ đã được chọn để gõ đè (P-03)
+        quantityInput.focus();
+        quantityInput.select();
+      }
+    }
+  </script>
+</body>
+</html>

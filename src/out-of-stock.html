@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!-- SCR-004 — Đã hết (Q11): các món có tồn kho bằng 0. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đã hết · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="foods.html" class="header-back"><span data-icon="arrow_back"></span><span>Thực phẩm</span></a>
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+  </header>
+
+  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <a href="foods.html" class="button button-link desktop-only"><span data-icon="arrow_back"></span><span>Thực phẩm</span></a>
+      <div class="page-title">
+        <h1>Đã hết</h1>
+        <p class="muted">Các món đã dùng hoặc bỏ hết. Lịch sử vẫn được giữ.</p>
+      </div>
+      <ul class="food-table" id="out-list"></ul>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Đã hết -->
+  <script>
+    // Một món đã hết: tên, nhóm · đơn vị, ngày hết, nút Nhập lại và Xóa
+    function outOfStockRow(food) {
+      const lastDate = getLastTransactionDate(appData, food.id);
+      const deleteButton = button("Xóa", null, { class: "button button-text danger", "aria-label": "Xóa " + food.name });
+      deleteButton.addEventListener("click", () => confirmDeleteFood(food, "out-of-stock.html"));
+      return el("li", { class: "card simple-row" },
+        el("div", { class: "page-title" },
+          el("a", { class: "food-name alert-name", href: foodDetailUrl(food.id), text: food.name }),
+          el("span", { class: "muted", text: food.group + " · " + food.unit }),
+          lastDate ? el("span", { class: "muted", text: "Hết ngày " + formatShortDate(lastDate) }) : null,
+        ),
+        el("div", { class: "cell-action button-row" },
+          linkButton("Nhập lại", null, foodFormUrl("restock", food.id), "button button-outline", "Nhập lại " + food.name),
+          deleteButton,
+        ),
+      );
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(true)) {
+      rememberThisPage();
+      const foods = getOutOfStockFoods(appData);
+      const list = document.getElementById("out-list");
+      if (foods.length === 0) {
+        list.replaceWith(emptyState("Chưa có món nào dùng hết."));
+      }
+      for (const food of foods) {
+        list.appendChild(outOfStockRow(food));
+      }
+    }
+  </script>
+</body>
+</html>

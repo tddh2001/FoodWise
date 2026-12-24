@@ -72,7 +72,7 @@ function showSaveErrorDialog() {
     ],
     buttons: [
       { text: "Đóng" },
-      { text: "Đến Dữ liệu", kind: "primary", onClick: () => { goTo("#/data"); } },
+      { text: "Đến Dữ liệu", kind: "primary", onClick: () => { location.href = "data.html"; } },
     ],
   });
 }
@@ -89,7 +89,7 @@ function showReadErrorDialog() {
     ],
     buttons: [
       { text: "Đóng" },
-      { text: "Đến Dữ liệu", kind: "primary", onClick: () => { goTo("#/data"); } },
+      { text: "Đến Dữ liệu", kind: "primary", onClick: () => { location.href = "data.html"; } },
     ],
   });
 }

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- SCR-005 — Chi tiết thực phẩm (FR-01, FR-03, FR-04, FR-06, FR-07).
+     Địa chỉ: food-detail.html?id=<mã món> -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chi tiết thực phẩm · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="foods.html" class="header-back plain back-link"><span data-icon="arrow_back"></span><span>Chi tiết</span></a>
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+  </header>
+
+  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <a href="foods.html" class="button button-link desktop-only back-link"><span data-icon="arrow_back"></span><span>Quay lại</span></a>
+
+      <!-- Tên, trạng thái, số lượng còn lại và hai nút chính -->
+      <section class="card" id="summary-card">
+        <h1 class="detail-name" id="food-name">Không tìm thấy thực phẩm này</h1>
+      </section>
+
+      <div class="two-columns" id="detail-columns">
+        <section class="card">
+          <h2 class="card-title">Thông tin</h2>
+          <dl class="info-list" id="info-list"></dl>
+          <button type="button" class="button button-link" id="threshold-button">Ngưỡng nhắc việc là gì?</button>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Lịch sử</h2>
+          <div id="history-area"></div>
+        </section>
+      </div>
+
+      <div class="bottom-actions" id="bottom-actions">
+        <a class="button button-text" id="edit-link">Sửa</a>
+        <button type="button" class="button button-text danger" id="delete-button">Xóa</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Chi tiết -->
+  <script>
+    // Phần trên: trạng thái, "Còn 0,5 kg", nút Dùng / Bỏ đi (hoặc Nhập lại khi đã hết)
+    function renderSummary(food, today) {
+      const card = document.getElementById("summary-card");
+      const hasStock = food.quantity > 0;
+      const actions = hasStock
+        ? el("div", { class: "button-pair" },
+          linkButton("Dùng", "check_circle", recordUrl(food.id, "used"), "button button-primary"),
+          linkButton("Bỏ đi", "delete", recordUrl(food.id, "discarded"), "button"))
+        : el("div", { class: "button-row" },
+          linkButton("Nhập lại", "add_shopping_cart", foodFormUrl("restock", food.id), "button button-primary"));
+      card.append(
+        hasStock ? statusBlock(food, today) : el("p", { class: "muted", text: "Món này đã hết." }),
+        el("p", { class: "quantity-big", text: "Còn " + formatQuantity(food.quantity, food.unit) }),
+        actions,
+      );
+    }
+
+    // Bảng thông tin: tên trường bên trái, giá trị bên phải
+    function renderInfo(food) {
+      const rows = [
+        ["Nhóm", food.group],
+        ["Hạn trên bao bì", food.priorityDate ? formatDate(food.priorityDate) + " (do bạn nhập)" : "—"],
+        ["Ngày mua", food.purchaseDate ? formatDate(food.purchaseDate) : "—"],
+        ["Vị trí", food.location || "—"],
+        ["Ghi chú", food.note || "—"],
+        ["Cập nhật gần nhất", formatDate(food.updatedAt)],
+      ];
+      const list = document.getElementById("info-list");
+      for (const row of rows) {
+        list.appendChild(el("div", {}, el("dt", { text: row[0] }), el("dd", { text: row[1] })));
+      }
+    }
+
+    // Lịch sử ghi nhận, mới nhất trước: "21/12 · Đã dùng · 0,3 kg"
+    function renderHistory(food) {
+      const area = document.getElementById("history-area");
+      const transactions = getTransactionsOfFood(appData, food.id);
+      if (transactions.length === 0) {
+        area.appendChild(el("p", { class: "muted", text: "Chưa có ghi nhận dùng hoặc bỏ đi." }));
+        return;
+      }
+      const list = el("ul", { class: "divided-list" });
+      for (const transaction of transactions) {
+        const info = TRANSACTION_TYPES[transaction.type];
+        let text = formatShortDate(transaction.date) + " · " + info.label + " · " + formatQuantity(transaction.quantity, transaction.unit);
+        if (transaction.type === "discarded") {
+          text = text + " · " + reasonText(transaction);
+        }
+        list.appendChild(el("li", { class: "history-row" },
+          el("span", { class: "history-text " + transaction.type }, icon(info.icon), el("span", { text: text })),
+          deleteTransactionButton(transaction),
+        ));
+      }
+      area.appendChild(list);
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(true)) {
+      // Nút quay lại về trang đã mở trang này (không quay về chính nó)
+      const previousPage = getReturnUrl("foods.html");
+      const backUrl = previousPage.startsWith("food-detail.html") ? "foods.html" : previousPage;
+      for (const link of document.querySelectorAll(".back-link")) {
+        link.href = backUrl;
+      }
+
+      const food = findFood(appData, getQueryParam("id"));
+      if (!food) {
+        // Món không còn (ví dụ đã bị xóa ở tab khác), E04-2
+        document.getElementById("detail-columns").hidden = true;
+        document.getElementById("bottom-actions").hidden = true;
+        document.getElementById("summary-card").appendChild(
+          emptyState("Món này có thể đã bị xóa.", linkButton("Về danh sách thực phẩm", "kitchen", "foods.html", "button")));
+      } else {
+        rememberThisPage();
+        const today = todayString();
+        document.title = food.name + " · FoodWise";
+        document.getElementById("food-name").textContent = food.name;
+        renderSummary(food, today);
+        renderInfo(food);
+        renderHistory(food);
+        document.getElementById("threshold-button").addEventListener("click", showThresholdDialog);
+        document.getElementById("edit-link").href = foodFormUrl("edit", food.id);
+        document.getElementById("delete-button").addEventListener("click", () =>
+          confirmDeleteFood(food, food.quantity > 0 ? "foods.html" : "out-of-stock.html"));
+      }
+    }
+  </script>
+</body>
+</html>

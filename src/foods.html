@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<!-- SCR-003 — Thực phẩm (FR-01, FR-11, FR-12, FR-13): danh sách món còn hàng. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thực phẩm · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    <a href="food-form.html?mode=add" class="button button-primary">+ Thêm</a>
+  </header>
+
+  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <div class="page-header">
+        <h1>Thực phẩm</h1>
+        <a href="food-form.html?mode=add" class="button button-primary desktop-only">+ Thêm</a>
+      </div>
+
+      <!-- Tìm, lọc, sắp xếp. Điện thoại: ô tìm một hàng, rồi "Lọc" + "Sắp xếp". Máy tính: tất cả một hàng. -->
+      <div class="filter-bar" id="filter-bar">
+        <div class="field search-field">
+          <label for="search-input">Tìm theo tên</label>
+          <div class="search-box">
+            <span data-icon="search"></span>
+            <input type="search" id="search-input" class="input" autocomplete="off" placeholder="Nhập tên thực phẩm">
+          </div>
+        </div>
+        <button type="button" class="button mobile-only" id="filter-button" aria-expanded="false" aria-controls="filter-panel">
+          <span data-icon="filter_list"></span><span id="filter-button-text">Lọc (0)</span>
+        </button>
+        <div class="field sort-field">
+          <label for="sort-select">Sắp xếp</label>
+          <select id="sort-select" class="input">
+            <option value="priority">Sắp xếp: Ngày ưu tiên</option>
+            <option value="name">Sắp xếp: Tên</option>
+            <option value="newest">Sắp xếp: Mới thêm</option>
+          </select>
+        </div>
+        <div class="filter-panel mobile-hidden" id="filter-panel">
+          <div class="field">
+            <label for="group-select">Nhóm</label>
+            <select id="group-select" class="input"><option value="">Nhóm: Tất cả</option></select>
+          </div>
+          <div class="field">
+            <label for="location-select">Vị trí</label>
+            <select id="location-select" class="input"><option value="">Vị trí: Tất cả</option></select>
+          </div>
+        </div>
+      </div>
+
+      <p class="muted" id="result-count" aria-live="polite"></p>
+      <div class="section" id="result-area"></div>
+
+      <a href="out-of-stock.html" class="link-card"><span id="out-count">Đã hết</span><span data-icon="chevron_right"></span></a>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Thực phẩm -->
+  <script>
+    const searchInput = document.getElementById("search-input");
+    const groupSelect = document.getElementById("group-select");
+    const locationSelect = document.getElementById("location-select");
+    const sortSelect = document.getElementById("sort-select");
+    const filterButton = document.getElementById("filter-button");
+    const filterPanel = document.getElementById("filter-panel");
+
+    // Thêm các lựa chọn nhóm và vị trí vào ô chọn
+    function fillFilterOptions() {
+      for (const group of FOOD_GROUPS) {
+        groupSelect.appendChild(el("option", { value: group, text: group }));
+      }
+      for (const place of LOCATIONS) {
+        locationSelect.appendChild(el("option", { value: place, text: place }));
+      }
+    }
+
+    // Nút "Lọc (N)": N là số bộ lọc đang bật
+    function updateFilterButton() {
+      const activeCount = (groupSelect.value ? 1 : 0) + (locationSelect.value ? 1 : 0);
+      document.getElementById("filter-button-text").textContent = "Lọc (" + activeCount + ")";
+    }
+
+    // Lọc và sắp xếp theo lựa chọn hiện tại
+    function filterAndSortFoods(foods, today) {
+      const search = searchInput.value.trim().toLocaleLowerCase("vi");
+      const result = foods.filter((food) =>
+        food.name.toLocaleLowerCase("vi").includes(search)
+        && (groupSelect.value === "" || food.group === groupSelect.value)
+        && (locationSelect.value === "" || food.location === locationSelect.value));
+      if (sortSelect.value === "name") {
+        result.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+      } else if (sortSelect.value === "newest") {
+        result.reverse(); // Món thêm sau nằm cuối danh sách gốc
+      } else {
+        result.sort((a, b) => compareByPriority(a, b, today));
+      }
+      return result;
+    }
+
+    // Một món: thẻ trên điện thoại, một dòng bảng trên máy tính
+    function foodRow(food, today) {
+      return el("li", { class: "food-row" },
+        el("div", { class: "cell-name" }, el("a", { class: "food-name", href: foodDetailUrl(food.id), text: food.name })),
+        el("div", { class: "cell-status" },
+          el("div", { class: "status-line" }, statusBadge(getStatusKey(getDaysLeft(food, today))), daysLabel(food, today)),
+          selfCheckNote(food, today),
+        ),
+        el("div", { class: "cell-qty", text: formatQuantity(food.quantity, food.unit) }),
+        el("div", { class: "cell-group", text: food.group }),
+        el("div", { class: "cell-location", text: food.location || "—" }),
+        el("div", { class: "cell-meta muted", text: foodMetaText(food) }),
+        el("div", { class: "cell-action" },
+          linkButton("Dùng", null, recordUrl(food.id, "used"), "button button-outline", "Dùng " + food.name)),
+      );
+    }
+
+    // Vẽ lại danh sách mỗi khi gõ tìm hoặc đổi bộ lọc
+    function renderList() {
+      const today = todayString();
+      const area = document.getElementById("result-area");
+      clearElement(area);
+      const shown = filterAndSortFoods(getFoodsInStock(appData), today);
+      document.getElementById("result-count").textContent = shown.length + " món còn hàng";
+
+      if (shown.length === 0) {
+        const clearButton = button("Xóa bộ lọc", "close", { class: "button" });
+        clearButton.addEventListener("click", () => {
+          searchInput.value = "";
+          groupSelect.value = "";
+          locationSelect.value = "";
+          updateFilterButton();
+          renderList();
+        });
+        area.appendChild(emptyState("Không tìm thấy thực phẩm phù hợp.", clearButton));
+        return;
+      }
+
+      // Hàng tiêu đề chỉ hiện trên máy tính
+      const list = el("ul", { class: "food-table" },
+        el("li", { class: "food-table-head", "aria-hidden": "true" },
+          el("span", { text: "Tên" }), el("span", { text: "Trạng thái" }), el("span", { text: "Số lượng" }),
+          el("span", { text: "Nhóm" }), el("span", { text: "Vị trí" }), el("span", { text: "Thao tác" })),
+      );
+      for (const food of shown) {
+        list.appendChild(foodRow(food, today));
+      }
+      area.appendChild(list);
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(true)) {
+      rememberThisPage();
+      const outCount = getOutOfStockFoods(appData).length;
+      document.getElementById("out-count").textContent = "Đã hết (" + outCount + ")";
+
+      if (getFoodsInStock(appData).length === 0) {
+        // Không còn món nào: ẩn bộ lọc, hiện lời nhắn
+        document.getElementById("filter-bar").hidden = true;
+        const message = outCount > 0 ? "Tất cả thực phẩm đã dùng hết." : "Chưa có thực phẩm nào.";
+        document.getElementById("result-area").appendChild(
+          emptyState(message, linkButton("Thêm thực phẩm", "add", "food-form.html?mode=add", "button button-primary")));
+      } else {
+        fillFilterOptions();
+        searchInput.addEventListener("input", renderList);
+        sortSelect.addEventListener("change", renderList);
+        groupSelect.addEventListener("change", () => { updateFilterButton(); renderList(); });
+        locationSelect.addEventListener("change", () => { updateFilterButton(); renderList(); });
+        filterButton.addEventListener("click", () => {
+          const isOpen = filterButton.getAttribute("aria-expanded") === "true";
+          filterButton.setAttribute("aria-expanded", String(!isOpen));
+          filterPanel.classList.toggle("mobile-hidden", isOpen);
+        });
+        renderList();
+      }
+    }
+  </script>
+</body>
+</html>

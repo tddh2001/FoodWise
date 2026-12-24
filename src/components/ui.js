@@ -38,18 +38,6 @@ function foodMetaText(food) {
   return food.location ? food.group + " · " + food.location : food.group;
 }
 
-// Đầu trang: tiêu đề (và dòng phụ nếu có) bên trái, nút Thêm bên phải.
-// Trên điện thoại nút Thêm đã nằm ở thanh trên cùng nên được ẩn ở đây.
-function pageHeader(title, subtitle, addText) {
-  return el("div", { class: "page-header" },
-    el("div", { class: "page-title" },
-      el("h1", { text: title }),
-      subtitle ? el("p", { class: "muted", text: subtitle }) : null,
-    ),
-    addText ? linkButton("+ " + addText, null, "#/add", "button button-primary desktop-only") : null,
-  );
-}
-
 // Khung trạng thái trống: một câu và các nút tùy chọn
 function emptyState(message, ...actions) {
   return el("div", { class: "empty-state" }, el("p", { text: message }), actions.length ? el("div", { class: "button-row" }, actions) : null);
@@ -107,9 +95,11 @@ function showFormErrors(form, errors) {
   for (const field of form.querySelectorAll("[data-field]")) {
     const message = errors[field.dataset.field] || "";
     const errorBox = field.querySelector(".field-error");
-    clearElement(errorBox);
-    if (message) {
-      errorBox.append(icon("error"), el("span", { text: message }));
+    if (errorBox) {
+      clearElement(errorBox);
+      if (message) {
+        errorBox.append(icon("error"), el("span", { text: message }));
+      }
     }
     const input = field.querySelector("input, select, textarea");
     if (input) {

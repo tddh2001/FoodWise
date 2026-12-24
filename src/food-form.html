@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<!-- SCR-006 — Thêm / Sửa thực phẩm (FR-01, FR-02, FR-03).
+     Địa chỉ: food-form.html?mode=add            (thêm mới)
+              food-form.html?mode=edit&id=<mã>    (sửa)
+              food-form.html?mode=restock&id=<mã> (nhập lại món đã hết, điền sẵn thông tin) -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thêm thực phẩm · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-form">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại): "Hủy" bên trái, tiêu đề ở giữa -->
+  <header class="mobile-header form-header">
+    <a href="index.html" class="header-back cancel-link">Hủy</a>
+    <span class="header-title page-heading-text">Thêm thực phẩm</span>
+  </header>
+
+  <!-- Điều hướng chính: trên điện thoại được ẩn ở trang biểu mẫu -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <form class="card form form-card" id="food-form" novalidate>
+        <!-- Trên điện thoại tiêu đề đã nằm ở thanh trên cùng -->
+        <h1 class="card-title mobile-visually-hidden page-heading-text">Thêm thực phẩm</h1>
+
+        <p class="note-row" id="edit-note" hidden>
+          <span data-icon="info"></span>
+          <span class="muted">Muốn ghi nhận đã dùng hoặc bỏ đi? Dùng nút Dùng / Bỏ đi để báo cáo được chính xác. Chỉ sửa số lượng ở đây khi nhập sai.</span>
+        </p>
+
+        <div class="field" data-field="name">
+          <label for="name-input">Tên thực phẩm (bắt buộc)</label>
+          <input type="text" id="name-input" class="input" maxlength="60" autocomplete="off"
+            placeholder="Ví dụ: Thịt ba rọi, Cà chua bi, Sữa tươi…" aria-describedby="name-error">
+          <p class="field-error" id="name-error"></p>
+        </div>
+
+        <div class="field" data-field="group">
+          <label for="group-select">Nhóm (bắt buộc)</label>
+          <select id="group-select" class="input" aria-describedby="group-error"></select>
+          <p class="field-error" id="group-error"></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field" data-field="quantity">
+            <label for="quantity-input">Số lượng (bắt buộc)</label>
+            <input type="text" id="quantity-input" class="input" inputmode="decimal" autocomplete="off"
+              placeholder="Ví dụ: 500" aria-describedby="quantity-error">
+            <p class="field-error" id="quantity-error"></p>
+          </div>
+          <div class="field" data-field="unit">
+            <label for="unit-select">Đơn vị (bắt buộc)</label>
+            <select id="unit-select" class="input" aria-describedby="unit-error"></select>
+            <p class="field-error" id="unit-error"></p>
+          </div>
+        </div>
+
+        <div class="field" data-field="priorityDate">
+          <label for="priority-input">Hạn trên bao bì (không bắt buộc)</label>
+          <input type="date" id="priority-input" class="input" aria-describedby="priority-hint priority-error">
+          <p class="field-hint" id="priority-hint">Ngày bạn nhập chỉ để nhắc việc.</p>
+          <p class="field-hint" id="past-date-hint" aria-live="polite"></p>
+          <p class="field-error" id="priority-error"></p>
+        </div>
+
+        <!-- Các trường tùy chọn, gom lại cho biểu mẫu ngắn (NFR-07) -->
+        <details class="more" id="more-details">
+          <summary><span>Thêm thông tin: ngày mua, vị trí, ghi chú</span><span data-icon="expand_more"></span></summary>
+          <div class="details-body">
+            <div class="field" data-field="purchaseDate">
+              <label for="purchase-input">Ngày mua (không bắt buộc)</label>
+              <input type="date" id="purchase-input" class="input" aria-describedby="purchase-error">
+              <p class="field-error" id="purchase-error"></p>
+            </div>
+            <div class="field" data-field="location">
+              <label for="location-select">Vị trí lưu trữ (không bắt buộc)</label>
+              <select id="location-select" class="input" aria-describedby="location-error"><option value="">Chưa chọn</option></select>
+              <p class="field-error" id="location-error"></p>
+            </div>
+            <div class="field" data-field="note">
+              <label for="note-input">Ghi chú (không bắt buộc)</label>
+              <textarea id="note-input" class="input" maxlength="200" aria-describedby="note-error"></textarea>
+              <p class="field-error" id="note-error"></p>
+            </div>
+          </div>
+        </details>
+
+        <!-- Điện thoại: nút Lưu dính ở cạnh dưới, "Hủy" ở thanh trên. Máy tính: hai nút cuối thẻ. -->
+        <div class="form-actions">
+          <a href="index.html" class="button cancel-button cancel-link">Hủy</a>
+          <button type="submit" class="button button-primary" id="save-button">Lưu</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Thêm / Sửa -->
+  <script>
+    const TITLES = { add: "Thêm thực phẩm", edit: "Sửa thực phẩm", restock: "Nhập lại thực phẩm" };
+
+    const form = document.getElementById("food-form");
+    const nameInput = document.getElementById("name-input");
+    const groupSelect = document.getElementById("group-select");
+    const quantityInput = document.getElementById("quantity-input");
+    const unitSelect = document.getElementById("unit-select");
+    const priorityInput = document.getElementById("priority-input");
+    const purchaseInput = document.getElementById("purchase-input");
+    const locationSelect = document.getElementById("location-select");
+    const noteInput = document.getElementById("note-input");
+
+    // Thêm các lựa chọn nhóm, đơn vị, vị trí vào ô chọn
+    function fillOptions() {
+      for (const group of FOOD_GROUPS) {
+        groupSelect.appendChild(el("option", { value: group, text: group }));
+      }
+      for (const unit of UNITS) {
+        unitSelect.appendChild(el("option", { value: unit, text: unit }));
+      }
+      for (const place of LOCATIONS) {
+        locationSelect.appendChild(el("option", { value: place, text: place }));
+      }
+    }
+
+    // Điền giá trị ban đầu theo từng chế độ
+    function fillInitialValues(mode, food) {
+      if (mode === "edit") {
+        nameInput.value = food.name;
+        groupSelect.value = food.group;
+        unitSelect.value = food.unit;
+        quantityInput.value = formatNumber(fromBaseAmount(food.quantity, food.unit));
+        priorityInput.value = food.priorityDate;
+        purchaseInput.value = food.purchaseDate;
+        locationSelect.value = food.location;
+        noteInput.value = food.note;
+      } else if (mode === "restock") {
+        // Điền sẵn tên, nhóm, đơn vị, vị trí; số lượng và hạn để trống (UX spec SCR-004)
+        nameInput.value = food.name;
+        groupSelect.value = food.group;
+        unitSelect.value = food.unit;
+        locationSelect.value = food.location;
+      } else {
+        // Thêm mới: nhóm và đơn vị lấy theo lần trước (NFR-07)
+        groupSelect.value = appData.settings.lastGroup;
+        unitSelect.value = appData.settings.lastUnit;
+      }
+      // Có thông tin tùy chọn thì mở sẵn phần "Thêm thông tin"
+      if (purchaseInput.value || locationSelect.value || noteInput.value) {
+        document.getElementById("more-details").open = true;
+      }
+    }
+
+    // Hạn đã qua thì vẫn cho lưu, chỉ nhắc nhẹ
+    function updatePastDateHint() {
+      const value = priorityInput.value;
+      const isPast = value && isValidDateString(value) && daysBetween(todayString(), value) < 0;
+      document.getElementById("past-date-hint").textContent = isPast ? "Ngày này đã qua." : "";
+    }
+
+    // Lưu rồi quay về trang đã mở biểu mẫu
+    function saveForm(mode, foodId, returnUrl) {
+      const values = {
+        name: nameInput.value,
+        group: groupSelect.value,
+        quantityText: quantityInput.value,
+        unit: unitSelect.value,
+        priorityDate: priorityInput.value,
+        purchaseDate: purchaseInput.value,
+        location: locationSelect.value,
+        note: noteInput.value,
+      };
+      const errors = validateFoodForm(values, mode === "edit" ? "edit" : "add");
+      if (showFormErrors(form, errors)) {
+        return;
+      }
+      const today = todayString();
+      let savedFood = null;
+      const ok = commitChange(() => {
+        savedFood = mode === "edit" ? updateFood(appData, foodId, values, today) : addFood(appData, values, today);
+      });
+      if (!ok) {
+        showSaveErrorDialog(); // Dữ liệu đã nhập vẫn còn trong biểu mẫu
+        return;
+      }
+      if (mode === "edit") {
+        goToPage(returnUrl, savedFood.quantity === 0 ? "Đã lưu thay đổi. Món đã chuyển sang Đã hết." : "Đã lưu thay đổi.");
+      } else {
+        goToPage(returnUrl, "Đã thêm " + savedFood.name + " (" + formatQuantity(savedFood.quantity, savedFood.unit) + ").");
+      }
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      const mode = TITLES[getQueryParam("mode")] ? getQueryParam("mode") : "add";
+      const foodId = getQueryParam("id");
+      const food = findFood(appData, foodId);
+      const returnUrl = mode === "edit" ? foodDetailUrl(foodId) : getReturnUrl("index.html");
+
+      // Tiêu đề và nút Hủy theo chế độ
+      document.title = TITLES[mode] + " · FoodWise";
+      for (const heading of document.querySelectorAll(".page-heading-text")) {
+        heading.textContent = TITLES[mode];
+      }
+      for (const link of document.querySelectorAll(".cancel-link")) {
+        link.href = returnUrl;
+      }
+
+      if (mode !== "add" && !food) {
+        form.replaceWith(emptyState("Không tìm thấy thực phẩm này.",
+          linkButton("Về danh sách thực phẩm", "kitchen", "foods.html", "button")));
+      } else {
+        fillOptions();
+        fillInitialValues(mode, food);
+        updatePastDateHint();
+        if (mode === "edit") {
+          document.getElementById("edit-note").hidden = false;
+          document.getElementById("save-button").textContent = "Lưu thay đổi";
+        }
+        priorityInput.addEventListener("change", updatePastDateHint);
+        purchaseInput.max = todayString();
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          saveForm(mode, foodId, returnUrl);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

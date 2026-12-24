@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<!-- SCR-002 — Tổng quan (FR-08). Trang mở đầu của ứng dụng. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tổng quan · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    <a href="food-form.html?mode=add" class="button button-primary">+ Thêm thực phẩm</a>
+  </header>
+
+  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html" aria-current="page"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Tổng quan</h1>
+          <p class="muted" id="today-text"></p>
+        </div>
+        <a href="food-form.html?mode=add" class="button button-primary desktop-only">+ Thêm thực phẩm</a>
+      </div>
+
+      <!-- (1) Các món cần chú ý -->
+      <section class="card" aria-labelledby="alert-title">
+        <div class="card-header">
+          <div class="page-title">
+            <h2 id="alert-title" class="card-title">Cần chú ý</h2>
+            <p class="muted">Hãy tự kiểm tra trước khi dùng.</p>
+          </div>
+          <button type="button" class="button button-link" id="threshold-button">Ngưỡng nhắc việc là gì?</button>
+        </div>
+        <div id="alert-list"></div>
+      </section>
+
+      <!-- (2) Chọn khoảng thời gian và các thẻ số liệu -->
+      <div class="section" id="stats-area"></div>
+
+      <!-- (3) Biểu đồ số lần dùng và bỏ -->
+      <div class="section" id="chart-area"></div>
+
+      <p class="footer-note" id="total-text"></p>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Tổng quan -->
+  <script>
+    // Lựa chọn của người dùng trên trang này
+    let selectedPeriod = "7d";
+    let chartMode = "week";
+
+    const WEEK_DAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+    // "Thứ Năm, 24/12/2026"
+    function formatToday(today) {
+      const parts = today.split("-").map(Number);
+      const weekDay = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+      return WEEK_DAYS[weekDay] + ", " + formatDate(today);
+    }
+
+    // (1) Danh sách "Cần chú ý"
+    function renderAlerts(today) {
+      const alertFoods = getAlertFoods(appData, today);
+      document.getElementById("alert-title").textContent = "Cần chú ý (" + alertFoods.length + " món)";
+      const area = document.getElementById("alert-list");
+
+      if (alertFoods.length === 0) {
+        area.append(
+          el("p", { text: "Không có thực phẩm cần chú ý lúc này." }),
+          el("a", { href: "foods.html", text: "Xem danh sách thực phẩm" }),
+        );
+        return;
+      }
+
+      // Đếm số lần xem danh sách cảnh báo (FR-21)
+      appData.counters.alertViews = appData.counters.alertViews + 1;
+      saveData();
+
+      const list = el("ul", { class: "divided-list" });
+      for (const food of alertFoods) {
+        const daysLeft = getDaysLeft(food, today);
+        list.appendChild(el("li", { class: "alert-row" },
+          el("div", { class: "section" },
+            el("div", { class: "alert-head" },
+              el("a", { class: "alert-name", href: foodDetailUrl(food.id), text: food.name }),
+              statusBadge(getStatusKey(daysLeft)),
+            ),
+            el("p", { class: "muted", text: getDaysText(daysLeft) + " • Còn " + formatQuantity(food.quantity, food.unit) }),
+          ),
+          el("div", { class: "alert-actions button-pair" },
+            linkButton("Dùng", null, recordUrl(food.id, "used"), "button button-outline", "Dùng " + food.name),
+            linkButton("Bỏ đi", null, recordUrl(food.id, "discarded"), "button", "Bỏ đi " + food.name),
+          ),
+        ));
+      }
+      area.appendChild(list);
+    }
+
+    // (2) Ô chọn khoảng thời gian và 3 thẻ số liệu
+    function renderStats(today) {
+      const area = document.getElementById("stats-area");
+      clearElement(area);
+      const range = getPeriodRange(selectedPeriod, today);
+      const transactions = getTransactionsInRange(appData, range.start, range.end);
+      const counts = countByType(transactions);
+      const groups = countDiscardedByGroup(transactions);
+      const topNames = getMostDiscardedGroups(transactions);
+
+      // Ô chọn dạng viên thuốc, ví dụ "7 ngày gần nhất (18/12 – 24/12/2026)"
+      const options = PERIOD_OPTIONS.map((option) => {
+        const r = getPeriodRange(option.key, today);
+        const label = option.label + (option.key === "month" ? "" : " gần nhất");
+        return { value: option.key, label: label + " (" + formatRange(r.start, r.end) + ")" };
+      });
+      const periodSelect = selectInput(options, selectedPeriod);
+      periodSelect.className = "";
+      periodSelect.setAttribute("aria-label", "Khoảng thời gian");
+      periodSelect.addEventListener("change", () => {
+        selectedPeriod = periodSelect.value;
+        renderStats(today);
+        document.querySelector("#stats-area select").focus();
+      });
+
+      const topText = topNames.length
+        ? "Nhóm bị bỏ nhiều nhất: " + topNames.join(", ") + " (" + groups[0].count + " lần)"
+        : "Chưa có lần bỏ đi nào trong khoảng này.";
+
+      area.append(
+        el("div", { class: "pill-select" }, icon("calendar_today"), periodSelect),
+        el("div", { class: "stat-grid" },
+          statCard(String(counts.used), "Lần đã dùng", "used"),
+          statCard(String(counts.discarded), "Lần đã bỏ", ""),
+          el("div", { class: "card stat-card stat-wide" }, el("p", { class: "stat-label", text: topText })),
+        ),
+      );
+    }
+
+    // Thẻ số liệu: con số lớn + nhãn + dòng ghi đơn vị (P-06)
+    function statCard(valueText, label, valueClass) {
+      return el("div", { class: "card stat-card" },
+        el("span", { class: "stat-value " + valueClass, text: valueText }),
+        el("span", { class: "stat-label", text: label }),
+        el("span", { class: "meta", text: "đơn vị: lần ghi nhận" }),
+      );
+    }
+
+    // (3) Biểu đồ theo tuần (4 tuần gần nhất) hoặc theo tháng (6 tháng gần nhất)
+    function renderChart(today) {
+      const area = document.getElementById("chart-area");
+      clearElement(area);
+      const range = getChartRange(chartMode, today);
+      const transactions = getTransactionsInRange(appData, range.start, range.end);
+      const title = "Số lần dùng và bỏ theo " + (chartMode === "month" ? "tháng" : "tuần");
+
+      // Nút chuyển Theo tuần / Theo tháng
+      const modes = el("div", { class: "segmented", role: "radiogroup", "aria-label": "Xem theo" });
+      for (const option of [{ value: "week", label: "Theo tuần" }, { value: "month", label: "Theo tháng" }]) {
+        const radio = el("input", { type: "radio", name: "chart-mode", value: option.value, checked: option.value === chartMode });
+        radio.addEventListener("change", () => {
+          chartMode = option.value;
+          renderChart(today);
+          document.querySelector("#chart-area input:checked").focus();
+        });
+        modes.appendChild(el("label", {}, radio, option.label));
+      }
+
+      const card = el("section", { class: "card" },
+        el("div", { class: "card-header" }, el("h2", { class: "card-title", text: title }), chartLegend()),
+        el("div", { class: "card-header" },
+          el("p", { class: "meta", text: formatRange(range.start, range.end) + " · Trục tung: số lần ghi nhận" }),
+          modes,
+        ),
+      );
+      if (transactions.length === 0) {
+        card.appendChild(el("p", { text: "Chưa có ghi nhận dùng hoặc bỏ đi trong khoảng này." }));
+      } else {
+        const buckets = buildChartBuckets(appData, range.start, range.end, chartMode);
+        card.append(groupedBarChart(buckets, title + " · " + formatRange(range.start, range.end)), chartTable(buckets, chartMode));
+      }
+      area.appendChild(card);
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(true)) {
+      rememberThisPage();
+      const today = todayString();
+      document.getElementById("today-text").textContent = formatToday(today);
+      document.getElementById("threshold-button").addEventListener("click", showThresholdDialog);
+      document.getElementById("total-text").textContent =
+        "Tổng số loại thực phẩm đang quản lý: " + getFoodsInStock(appData).length;
+      renderAlerts(today);
+      renderStats(today);
+      renderChart(today);
+    }
+  </script>
+</body>
+</html>

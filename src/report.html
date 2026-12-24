@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<!-- SCR-009 — Báo cáo (FR-09, FR-15, BR-05, BR-06). -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cáo · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    <a href="food-form.html?mode=add" class="button button-primary">+ Thêm thực phẩm</a>
+  </header>
+
+  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
+  <nav class="main-nav" aria-label="Điều hướng chính">
+    <div class="nav-logo">
+      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    </div>
+    <ul>
+      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
+      <li><a href="foods.html"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
+      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
+      <li><a href="report.html" aria-current="page"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
+      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
+    </ul>
+  </nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <div class="page-header">
+        <h1>Báo cáo</h1>
+        <a href="food-form.html?mode=add" class="button button-primary desktop-only">+ Thêm thực phẩm</a>
+      </div>
+
+      <!-- Chọn khoảng thời gian: lựa chọn nhanh, hoặc tự chọn ngày đầu và ngày cuối -->
+      <fieldset class="card no-print">
+        <legend class="card-title">Khoảng thời gian</legend>
+        <div class="chip-list">
+          <label class="chip"><input type="radio" name="period" value="7d" checked>7 ngày</label>
+          <label class="chip"><input type="radio" name="period" value="30d">30 ngày</label>
+          <label class="chip"><input type="radio" name="period" value="month">Tháng này</label>
+          <label class="chip"><input type="radio" name="period" value="custom">Tự chọn</label>
+        </div>
+        <div class="field-row" id="custom-area" hidden>
+          <div class="field">
+            <label for="start-input">Từ ngày</label>
+            <input type="date" id="start-input" class="input">
+          </div>
+          <div class="field">
+            <label for="end-input">Đến ngày</label>
+            <input type="date" id="end-input" class="input">
+          </div>
+        </div>
+        <p class="muted" id="range-text" aria-live="polite"></p>
+      </fieldset>
+
+      <!-- Kết quả, vẽ lại mỗi khi đổi khoảng thời gian -->
+      <div class="section" id="result-area"></div>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Báo cáo -->
+  <script>
+    const startInput = document.getElementById("start-input");
+    const endInput = document.getElementById("end-input");
+
+    // Khoảng thời gian đang chọn. Trả về { start, end } hoặc { error }.
+    function getSelectedRange(today) {
+      const period = document.querySelector("input[name=period]:checked").value;
+      if (period !== "custom") {
+        return getPeriodRange(period, today);
+      }
+      const start = startInput.value;
+      const end = endInput.value;
+      if (!isValidDateString(start) || !isValidDateString(end)) {
+        return { error: "Hãy chọn đủ ngày bắt đầu và ngày kết thúc." };
+      }
+      if (start > end) {
+        return { error: "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc." };
+      }
+      return { start: start, end: end };
+    }
+
+    // Thẻ thanh ngang: số lần bỏ theo nhóm hoặc theo lý do
+    function discardBreakdown(title, items) {
+      return el("section", { class: "card" },
+        el("h2", { class: "card-title", text: title }),
+        items.length ? horizontalBars(items) : el("p", { class: "muted", text: "Không có ghi nhận bỏ đi." }),
+      );
+    }
+
+    // Chi tiết số lượng, tách theo từng đơn vị (BR-05)
+    function quantityDetails(transactions) {
+      const part = (type) => {
+        const totals = sumQuantitiesByUnit(transactions, type);
+        return el("div", { class: "section" },
+          el("h3", {}, transactionLabel(type)),
+          totals.length
+            ? el("ul", { class: "divided-list" }, totals.map((text) => el("li", { text: text })))
+            : el("p", { class: "muted", text: "Không có" }),
+        );
+      };
+      return el("section", { class: "card" },
+        el("h2", { class: "card-title", text: "Chi tiết số lượng (theo đơn vị)" }),
+        el("div", { class: "report-grid" }, part("discarded"), part("used")),
+        el("p", { class: "muted", text: "Không cộng các đơn vị khác nhau. g và kg được cộng với nhau, ml và lít được cộng với nhau." }),
+      );
+    }
+
+    // Vẽ lại kết quả theo khoảng thời gian đang chọn
+    function renderReport() {
+      const today = todayString();
+      const isCustom = document.querySelector("input[name=period]:checked").value === "custom";
+      document.getElementById("custom-area").hidden = !isCustom;
+
+      const area = document.getElementById("result-area");
+      clearElement(area);
+      const range = getSelectedRange(today);
+      if (range.error) {
+        document.getElementById("range-text").textContent = "";
+        area.appendChild(el("p", { class: "field-error", role: "alert" }, icon("error"), el("span", { text: range.error })));
+        return;
+      }
+      const rangeText = formatRange(range.start, range.end);
+      document.getElementById("range-text").textContent = rangeText;
+      // Tiêu đề chỉ hiện khi in, để bản in ghi rõ khoảng thời gian
+      area.appendChild(el("h2", { class: "print-only", text: "Báo cáo " + rangeText }));
+
+      const transactions = getTransactionsInRange(appData, range.start, range.end);
+      if (transactions.length === 0) {
+        area.appendChild(emptyState("Không có ghi nhận nào từ " + formatShortDate(range.start) + " đến " + formatDate(range.end) + "."));
+        return;
+      }
+
+      const counts = countByType(transactions);
+      area.append(
+        // Tóm tắt: đếm số lần ghi nhận (BR-05)
+        el("section", { class: "card" },
+          el("p", { class: "summary-row used" }, icon(TRANSACTION_TYPES.used.icon), el("span", { text: "Đã dùng: " + counts.used + " lần" })),
+          el("p", { class: "summary-row discarded" }, icon(TRANSACTION_TYPES.discarded.icon), el("span", { text: "Đã bỏ: " + counts.discarded + " lần" })),
+          el("p", { class: "meta", text: "Đơn vị: số lần ghi nhận" }),
+        ),
+        el("div", { class: "report-grid" },
+          discardBreakdown("Số lần bỏ theo nhóm", countDiscardedByGroup(transactions)),
+          discardBreakdown("Số lần bỏ theo lý do", countDiscardedByReason(transactions)),
+        ),
+        quantityDetails(transactions),
+        el("p", { class: "muted", text: "Cách tính: đếm mỗi lần ghi nhận dùng hoặc bỏ trong khoảng " + rangeText + ", theo ngày ghi nhận. Ít lần bỏ đi hơn chưa chắc là lãng phí đã giảm, vì có thể do ghi nhận ít hơn." }),
+        button("In báo cáo", "print", { class: "button button-block no-print", onclick: () => window.print() }),
+      );
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(true)) {
+      const today = todayString();
+      startInput.value = addDays(today, -6);
+      endInput.value = today;
+      for (const radio of document.querySelectorAll("input[name=period]")) {
+        radio.addEventListener("change", renderReport);
+      }
+      startInput.addEventListener("change", renderReport);
+      endInput.addEventListener("change", renderReport);
+      renderReport();
+    }
+  </script>
+</body>
+</html>
