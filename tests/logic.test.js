@@ -199,6 +199,20 @@ test("Biểu đồ: chia cột theo tuần và tháng, đếm đúng", () => {
   assert.deepEqual([...months.map((m) => m.label + ":" + m.used)], ["T11:1", "T12:2"]);
 });
 
+test("Khoảng thời gian: 7 ngày, 30 ngày, tháng này, biểu đồ 4 tuần", () => {
+  const app = setup();
+  const range = (code) => {
+    const r = app.run(code);
+    return r.start + ".." + r.end;
+  };
+  assert.equal(range("getPeriodRange('7d', '" + TODAY + "')"), "2026-12-18.." + TODAY);
+  assert.equal(range("getPeriodRange('30d', '" + TODAY + "')"), "2026-11-25.." + TODAY);
+  assert.equal(range("getPeriodRange('month', '" + TODAY + "')"), "2026-12-01.." + TODAY);
+  // 24/12/2026 là thứ Năm; tuần bắt đầu thứ Hai 21/12, lùi 3 tuần là 30/11
+  assert.equal(range("getChartRange('week', '" + TODAY + "')"), "2026-11-30.." + TODAY);
+  assert.equal(range("getChartRange('month', '" + TODAY + "')"), "2026-07-01.." + TODAY);
+});
+
 test("FR-10: dữ liệu còn sau khi lưu và đọc lại", () => {
   const app = setup();
   app.run("appData = createEmptyData();");

@@ -6,15 +6,24 @@ function statusBadge(statusKey) {
   return el("span", { class: "status-badge status-" + statusKey }, icon(status.icon), el("span", { text: status.label }));
 }
 
-// Nhãn trạng thái + dòng số ngày + lời nhắc tự kiểm tra khi cần (UX spec 2.1)
-function statusBlock(food, today) {
+// Dòng số ngày ("Còn 2 ngày", "Quá 1 ngày"), cùng màu với trạng thái. Không nhập hạn thì trả về null.
+function daysLabel(food, today) {
   const daysLeft = getDaysLeft(food, today);
-  const statusKey = getStatusKey(daysLeft);
-  const daysText = getDaysText(daysLeft);
-  return el("div", { class: "item-status" },
-    statusBadge(statusKey),
-    daysText ? el("span", { class: "days-text", text: daysText }) : null,
-    needsSelfCheck(statusKey) ? el("span", { class: "self-check", text: SELF_CHECK_TEXT }) : null,
+  const text = getDaysText(daysLeft);
+  return text ? el("span", { class: "days-text days-" + getStatusKey(daysLeft), text: text }) : null;
+}
+
+// Lời nhắc tự kiểm tra, chỉ có khi đã quá hoặc hết hạn hôm nay (BR-02)
+function selfCheckNote(food, today) {
+  const statusKey = getStatusKey(getDaysLeft(food, today));
+  return needsSelfCheck(statusKey) ? el("p", { class: "muted", text: SELF_CHECK_TEXT }) : null;
+}
+
+// Nhãn trạng thái và dòng số ngày nằm cùng một hàng, lời nhắc ở dưới (UX spec 2.1)
+function statusBlock(food, today) {
+  return el("div", { class: "section" },
+    el("div", { class: "status-line" }, statusBadge(getStatusKey(getDaysLeft(food, today))), daysLabel(food, today)),
+    selfCheckNote(food, today),
   );
 }
 
@@ -24,18 +33,21 @@ function transactionLabel(type) {
   return el("span", { class: "tx-label tx-" + type }, icon(info.icon), el("span", { text: info.label }));
 }
 
-// Dòng thông tin phụ của một món: nhóm · vị trí · hạn (để phân biệt các bản ghi cùng tên)
+// Dòng thông tin phụ của một món: nhóm · vị trí
 function foodMetaText(food) {
-  const parts = [food.group];
-  if (food.location) {
-    parts.push(food.location);
-  }
-  if (food.priorityDate) {
-    parts.push("Hạn " + formatDate(food.priorityDate));
-  } else if (food.purchaseDate) {
-    parts.push("Mua " + formatDate(food.purchaseDate));
-  }
-  return parts.join(" · ");
+  return food.location ? food.group + " · " + food.location : food.group;
+}
+
+// Đầu trang: tiêu đề (và dòng phụ nếu có) bên trái, nút Thêm bên phải.
+// Trên điện thoại nút Thêm đã nằm ở thanh trên cùng nên được ẩn ở đây.
+function pageHeader(title, subtitle, addText) {
+  return el("div", { class: "page-header" },
+    el("div", { class: "page-title" },
+      el("h1", { text: title }),
+      subtitle ? el("p", { class: "muted", text: subtitle }) : null,
+    ),
+    addText ? linkButton("+ " + addText, null, "#/add", "button button-primary desktop-only") : null,
+  );
 }
 
 // Khung trạng thái trống: một câu và các nút tùy chọn
@@ -46,12 +58,6 @@ function emptyState(message, ...actions) {
 // Đường dẫn "Ngưỡng nhắc việc là gì?" (Q9, BL-01)
 function thresholdLink() {
   return el("button", { type: "button", class: "button button-link", text: "Ngưỡng nhắc việc là gì?", onclick: showThresholdDialog });
-}
-
-// Lời nhắc chung về ngày (BR-02)
-function dateReminderNote() {
-  return el("p", { class: "note" }, icon("info"),
-    el("span", { text: "Ngày do bạn nhập, chỉ để nhắc việc. Ứng dụng không đánh giá thực phẩm còn dùng được hay không. Hãy tự kiểm tra trước khi dùng." }));
 }
 
 // ---------- Ô nhập trong biểu mẫu ----------

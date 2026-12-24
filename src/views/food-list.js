@@ -1,85 +1,86 @@
 // SCR-003 — Thực phẩm (FR-01, FR-11, FR-12, FR-13) và SCR-004 — Đã hết (Q11).
 
 // Bộ lọc đang chọn, giữ lại khi quay về danh sách
-const foodListFilters = { search: "", group: "", location: "", sort: "priority" };
+const foodListFilters = { search: "", group: "", location: "", sort: "priority", panelOpen: false };
 
 const SORT_OPTIONS = [
-  { value: "priority", label: "Theo ngày ưu tiên" },
-  { value: "name", label: "Theo tên" },
-  { value: "newest", label: "Mới thêm gần đây" },
+  { value: "priority", label: "Sắp xếp: Ngày ưu tiên" },
+  { value: "name", label: "Sắp xếp: Tên" },
+  { value: "newest", label: "Sắp xếp: Mới thêm" },
 ];
 
 function renderFoodListPage() {
   const today = todayString();
   const inStock = getFoodsInStock(appData);
   const outCount = getOutOfStockFoods(appData).length;
+  const outLink = el("a", { href: "#/foods/out", class: "link-card" },
+    el("span", { text: "Đã hết (" + outCount + ")" }), icon("chevron_right"));
 
-  const page = el("div", { class: "page" },
-    el("div", { class: "page-header" },
-      el("h1", { text: "Thực phẩm" }),
-      linkButton("Thêm thực phẩm", "add", "#/add", "button button-primary"),
-    ),
-  );
+  const page = el("div", { class: "page" }, pageHeader("Thực phẩm", null, "Thêm"));
 
   if (inStock.length === 0) {
     const message = outCount > 0 ? "Tất cả thực phẩm đã dùng hết." : "Chưa có thực phẩm nào.";
     page.appendChild(emptyState(message, linkButton("Thêm thực phẩm", "add", "#/add", "button button-primary")));
     if (outCount > 0) {
-      page.appendChild(el("a", { href: "#/foods/out", text: "Đã hết (" + outCount + ")" }));
+      page.appendChild(outLink);
     }
     return page;
   }
 
   const resultArea = el("div", { class: "section" });
-  const resultCount = el("p", { class: "meta", "aria-live": "polite" });
+  const resultCount = el("p", { class: "muted", "aria-live": "polite" });
   const updateList = () => renderFoodRows(resultArea, resultCount, inStock, today);
 
-  page.append(
-    renderFilters(updateList),
-    resultCount,
-    resultArea,
-    thresholdLink(),
-    el("a", { href: "#/foods/out", text: "Đã hết (" + outCount + ")" }),
-  );
+  page.append(renderFilters(updateList), resultCount, resultArea, outLink);
   updateList();
   return page;
 }
 
-// Ô tìm, bộ lọc nhóm, vị trí và cách sắp xếp
+// Ô tìm, nút Lọc (nhóm, vị trí) và ô sắp xếp
 function renderFilters(onChange) {
-  const searchInput = textInput(foodListFilters.search, { type: "search", autocomplete: "off" });
+  const searchInput = textInput(foodListFilters.search, { type: "search", autocomplete: "off", placeholder: "Nhập tên thực phẩm" });
   searchInput.addEventListener("input", () => {
     foodListFilters.search = searchInput.value;
     onChange();
   });
 
-  const groupSelect = selectInput([{ value: "", label: "Tất cả nhóm" }].concat(toOptions(FOOD_GROUPS)), foodListFilters.group);
-  const locationSelect = selectInput([{ value: "", label: "Mọi vị trí" }].concat(toOptions(LOCATIONS)), foodListFilters.location);
+  const groupSelect = selectInput([{ value: "", label: "Nhóm: Tất cả" }].concat(toOptions(FOOD_GROUPS)), foodListFilters.group);
+  const locationSelect = selectInput([{ value: "", label: "Vị trí: Tất cả" }].concat(toOptions(LOCATIONS)), foodListFilters.location);
   const sortSelect = selectInput(SORT_OPTIONS, foodListFilters.sort);
+  sortSelect.setAttribute("aria-label", "Sắp xếp");
 
-  const summary = el("summary");
-  const updateSummary = () => {
-    const activeCount = (foodListFilters.group ? 1 : 0) + (foodListFilters.location ? 1 : 0);
-    summary.textContent = "Lọc và sắp xếp" + (activeCount ? " (" + activeCount + " bộ lọc đang bật)" : "");
-  };
-  groupSelect.addEventListener("change", () => { foodListFilters.group = groupSelect.value; updateSummary(); onChange(); });
-  locationSelect.addEventListener("change", () => { foodListFilters.location = locationSelect.value; updateSummary(); onChange(); });
-  sortSelect.addEventListener("change", () => { foodListFilters.sort = sortSelect.value; onChange(); });
-  updateSummary();
-
-  // Trên máy tính bộ lọc mở sẵn; trên điện thoại gom lại sau nút "Lọc" (UX spec SCR-003)
-  const isWideScreen = window.matchMedia("(min-width: 768px)").matches;
-  return el("div", { class: "section" },
-    formField("search", "Tìm theo tên", searchInput),
-    el("details", { class: "more", open: isWideScreen || foodListFilters.group !== "" || foodListFilters.location !== "" },
-      summary,
-      el("div", { class: "details-body filters" },
-        formField("group", "Nhóm", groupSelect),
-        formField("location", "Vị trí", locationSelect),
-        formField("sort", "Sắp xếp", sortSelect),
-      ),
-    ),
+  // Trên điện thoại, nhóm và vị trí nằm trong khung mở ra khi bấm "Lọc (N)"
+  const panel = el("div", { class: "filter-panel" },
+    formField("group", "Nhóm", groupSelect),
+    formField("location", "Vị trí", locationSelect),
   );
+  const filterButton = button("", "filter_list", { class: "button mobile-only", "aria-expanded": "false" });
+  const updateFilterButton = () => {
+    const activeCount = (foodListFilters.group ? 1 : 0) + (foodListFilters.location ? 1 : 0);
+    filterButton.querySelector("span").textContent = "Lọc (" + activeCount + ")";
+    filterButton.setAttribute("aria-expanded", String(foodListFilters.panelOpen));
+    panel.classList.toggle("mobile-hidden", !foodListFilters.panelOpen);
+  };
+  filterButton.addEventListener("click", () => {
+    foodListFilters.panelOpen = !foodListFilters.panelOpen;
+    updateFilterButton();
+  });
+  groupSelect.addEventListener("change", () => { foodListFilters.group = groupSelect.value; updateFilterButton(); onChange(); });
+  locationSelect.addEventListener("change", () => { foodListFilters.location = locationSelect.value; updateFilterButton(); onChange(); });
+  sortSelect.addEventListener("change", () => { foodListFilters.sort = sortSelect.value; onChange(); });
+  updateFilterButton();
+
+  const searchField = formField("search", "Tìm theo tên", searchInput);
+  searchField.classList.add("search-field");
+  // Bọc ô tìm trong một khung có biểu tượng kính lúp
+  const searchBox = el("div", { class: "search-box" }, icon("search"));
+  searchInput.replaceWith(searchBox);
+  searchBox.appendChild(searchInput);
+  const sortField = formField("sort", "Sắp xếp", sortSelect);
+  sortField.classList.add("sort-field");
+
+  // Điện thoại: ô tìm một hàng, rồi "Lọc" + "Sắp xếp". Máy tính: tất cả trên một hàng.
+  return el("div", { class: "filter-bar" }, searchField, filterButton, sortField, panel);
 }
 
 // Lọc và sắp xếp theo lựa chọn hiện tại
@@ -103,7 +104,7 @@ function filterAndSortFoods(foods, today) {
 function renderFoodRows(container, countElement, foods, today) {
   clearElement(container);
   const shown = filterAndSortFoods(foods, today);
-  countElement.textContent = "Đang hiện " + shown.length + " món";
+  countElement.textContent = shown.length + " món còn hàng";
   if (shown.length === 0) {
     const clearButton = button("Xóa bộ lọc", "close", { class: "button" });
     clearButton.addEventListener("click", () => {
@@ -113,18 +114,25 @@ function renderFoodRows(container, countElement, foods, today) {
     container.appendChild(emptyState("Không tìm thấy thực phẩm phù hợp.", clearButton));
     return;
   }
-  const list = el("ul", { class: "item-list" });
+  // Trên máy tính danh sách hiện như một bảng, có hàng tiêu đề
+  const head = el("li", { class: "food-table-head", "aria-hidden": "true" },
+    el("span", { text: "Tên" }), el("span", { text: "Trạng thái" }), el("span", { text: "Số lượng" }),
+    el("span", { text: "Nhóm" }), el("span", { text: "Vị trí" }), el("span", { text: "Thao tác" }));
+  const list = el("ul", { class: "food-table" }, head);
   for (const food of shown) {
-    list.appendChild(el("li", { class: "item-row" },
-      el("div", { class: "item-info" },
-        el("a", { class: "item-name stretched", href: "#/food/" + food.id, text: food.name }),
-        statusBlock(food, today),
-        el("span", { class: "item-quantity", text: formatQuantity(food.quantity, food.unit) }),
-        el("span", { class: "meta", text: foodMetaText(food) }),
+    const statusKey = getStatusKey(getDaysLeft(food, today));
+    list.appendChild(el("li", { class: "food-row" },
+      el("div", { class: "cell-name" }, el("a", { class: "food-name", href: "#/food/" + food.id, text: food.name })),
+      el("div", { class: "cell-status" },
+        el("div", { class: "status-line" }, statusBadge(statusKey), daysLabel(food, today)),
+        selfCheckNote(food, today),
       ),
-      el("div", { class: "item-actions" },
-        linkButton("Dùng", "check_circle", "#/record/" + food.id + "/used", "button", "Dùng " + food.name),
-      ),
+      el("div", { class: "cell-qty", text: formatQuantity(food.quantity, food.unit) }),
+      el("div", { class: "cell-group", text: food.group }),
+      el("div", { class: "cell-location", text: food.location || "—" }),
+      el("div", { class: "cell-meta muted", text: foodMetaText(food) }),
+      el("div", { class: "cell-action" },
+        linkButton("Dùng", null, "#/record/" + food.id + "/used", "button button-outline", "Dùng " + food.name)),
     ));
   }
   container.appendChild(list);
@@ -135,26 +143,29 @@ function renderFoodRows(container, countElement, foods, today) {
 function renderOutOfStockPage() {
   const foods = getOutOfStockFoods(appData);
   const page = el("div", { class: "page" },
-    linkButton("Thực phẩm", "arrow_back", "#/foods", "button button-link back-link"),
-    el("h1", { text: "Đã hết" }),
-    el("p", { text: "Các món đã dùng hoặc bỏ hết. Lịch sử vẫn được giữ." }),
+    linkButton("Thực phẩm", "arrow_back", "#/foods", "button button-link desktop-only"),
+    el("div", { class: "page-title" },
+      el("h1", { text: "Đã hết" }),
+      el("p", { class: "muted", text: "Các món đã dùng hoặc bỏ hết. Lịch sử vẫn được giữ." }),
+    ),
   );
   if (foods.length === 0) {
     page.appendChild(emptyState("Chưa có món nào dùng hết."));
     return page;
   }
-  const list = el("ul", { class: "item-list" });
+  const list = el("ul", { class: "food-table" });
   for (const food of foods) {
     const lastDate = getLastTransactionDate(appData, food.id);
-    const deleteButton = button("Xóa", "delete_forever", { class: "button", "aria-label": "Xóa " + food.name });
+    const deleteButton = button("Xóa", null, { class: "button button-text danger", "aria-label": "Xóa " + food.name });
     deleteButton.addEventListener("click", () => confirmDeleteFood(food, "#/foods/out"));
-    list.appendChild(el("li", { class: "item-row" },
-      el("div", { class: "item-info" },
-        el("a", { class: "item-name stretched", href: "#/food/" + food.id, text: food.name }),
-        el("span", { class: "meta", text: food.group + " · Đơn vị: " + food.unit + (lastDate ? " · Hết ngày " + formatDate(lastDate) : "") }),
+    list.appendChild(el("li", { class: "card simple-row" },
+      el("div", { class: "page-title" },
+        el("a", { class: "food-name alert-name", href: "#/food/" + food.id, text: food.name }),
+        el("span", { class: "muted", text: food.group + " · " + food.unit }),
+        lastDate ? el("span", { class: "muted", text: "Hết ngày " + formatShortDate(lastDate) }) : null,
       ),
-      el("div", { class: "item-actions" },
-        linkButton("Nhập lại", "add_shopping_cart", "#/restock/" + food.id, "button button-primary", "Nhập lại " + food.name),
+      el("div", { class: "cell-action button-row" },
+        linkButton("Nhập lại", null, "#/restock/" + food.id, "button button-outline", "Nhập lại " + food.name),
         deleteButton,
       ),
     ));

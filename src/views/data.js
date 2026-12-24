@@ -3,59 +3,61 @@
 function renderDataPage() {
   const isEmpty = isDataEmpty(appData);
 
-  const backupButton = button("Tải tệp sao lưu", "download", { class: "button button-primary", disabled: isEmpty });
+  const backupButton = button("Tải tệp sao lưu", null, { class: "button button-primary button-block", disabled: isEmpty });
   backupButton.addEventListener("click", downloadBackup);
 
   // Ô chọn tệp được ẩn; người dùng bấm nút "Chọn tệp sao lưu…"
   const fileInput = el("input", { type: "file", accept: ".json,application/json", hidden: true });
-  const restoreButton = button("Chọn tệp sao lưu…", "upload", { class: "button" });
+  const restoreButton = button("Chọn tệp sao lưu…", null, { class: "button button-block" });
   restoreButton.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => readBackupFile(fileInput, restoreButton));
 
   const counters = appData.counters;
-  return el("div", { class: "page narrow" },
-    el("h1", { text: "Dữ liệu" }),
-    el("p", { class: "note" }, icon("info"),
+  const counterRows = [
+    ["Số thực phẩm đã nhập", counters.foodsAdded],
+    ["Số lần xem cảnh báo", counters.alertViews],
+    ["Số lần ghi nhận đã dùng", counters.usedCount],
+    ["Số lần ghi nhận bỏ đi", counters.discardedCount],
+  ];
+  return el("div", { class: "page" },
+    pageHeader("Dữ liệu", null, "Thêm thực phẩm"),
+    el("p", { class: "card note-row" }, icon("info"),
       el("span", { text: "Dữ liệu chỉ lưu trên trình duyệt của thiết bị này. Hãy sao lưu thường xuyên." })),
 
-    el("section", { class: "card section" },
-      el("h2", { text: "Sao lưu" }),
-      el("p", { text: "Tải về một tệp chứa toàn bộ thực phẩm, nhật ký và số liệu thử nghiệm." }),
-      el("div", {}, backupButton),
-      isEmpty ? el("p", { class: "meta", text: "Chưa có dữ liệu để sao lưu." }) : null,
-    ),
-
-    el("section", { class: "card section" },
-      el("h2", { text: "Khôi phục" }),
-      el("p", { class: "note" }, icon("warning"),
-        el("span", { text: "Khôi phục sẽ thay thế toàn bộ dữ liệu hiện tại bằng dữ liệu trong tệp." })),
-      el("div", {}, restoreButton),
-      fileInput,
+    el("div", { class: "report-grid" },
+      el("section", { class: "card" },
+        el("h2", { class: "card-title", text: "Sao lưu" }),
+        el("p", { class: "muted", text: "Tải toàn bộ thực phẩm, nhật ký và số liệu thử nghiệm thành một tệp JSON." }),
+        backupButton,
+        isEmpty ? el("p", { class: "meta", text: "Chưa có dữ liệu để sao lưu." }) : null,
+      ),
+      el("section", { class: "card" },
+        el("h2", { class: "card-title", text: "Khôi phục" }),
+        el("p", { class: "muted", text: "Khôi phục sẽ thay thế toàn bộ dữ liệu hiện tại." }),
+        restoreButton,
+        fileInput,
+      ),
     ),
 
     isEmpty ? renderSampleSection() : null,
 
-    el("section", { class: "card section" },
-      el("h2", { text: "Số liệu thử nghiệm" }),
+    el("section", { class: "card" },
+      el("h2", { class: "card-title", text: "Số liệu thử nghiệm" }),
       el("p", { class: "meta", text: "Ứng dụng tự đếm trên thiết bị này, không gửi đi đâu. Số liệu nằm trong tệp sao lưu." }),
       el("dl", { class: "info-list" },
-        el("dt", { text: "Số thực phẩm đã nhập" }), el("dd", { text: String(counters.foodsAdded) }),
-        el("dt", { text: "Số lần xem cảnh báo" }), el("dd", { text: String(counters.alertViews) }),
-        el("dt", { text: "Số lần ghi nhận đã dùng" }), el("dd", { text: String(counters.usedCount) }),
-        el("dt", { text: "Số lần ghi nhận bỏ đi" }), el("dd", { text: String(counters.discardedCount) }),
-      ),
+        counterRows.map((row) => el("div", {}, el("dt", { text: row[0] }), el("dd", { text: String(row[1]) })))),
     ),
   );
 }
 
 // Dữ liệu mẫu chỉ hiện khi ứng dụng còn trống (UD-16)
 function renderSampleSection() {
-  const sampleButton = button("Nạp dữ liệu mẫu", null, { class: "button" });
+  const sampleButton = button("Nạp dữ liệu mẫu", null, { class: "button button-block" });
   sampleButton.addEventListener("click", () => loadSampleData(sampleButton));
-  return el("section", { class: "card section" },
-    el("h2", { text: "Dữ liệu mẫu" }),
-    el("p", { text: "Nạp một ít thực phẩm và ghi nhận mẫu để làm quen với ứng dụng." }),
-    el("div", {}, sampleButton),
+  return el("section", { class: "card" },
+    el("h2", { class: "card-title", text: "Dữ liệu mẫu" }),
+    el("p", { class: "muted", text: "Nạp một ít thực phẩm và ghi nhận mẫu để làm quen với ứng dụng." }),
+    sampleButton,
   );
 }
 

@@ -3,15 +3,27 @@
 
 // Các lựa chọn khoảng thời gian nhanh
 const PERIOD_OPTIONS = [
-  { key: "7d", label: "7 ngày", days: 7 },
-  { key: "4w", label: "4 tuần", days: 28 },
-  { key: "3m", label: "3 tháng", days: 91 },
+  { key: "7d", label: "7 ngày" },
+  { key: "30d", label: "30 ngày" },
+  { key: "month", label: "Tháng này" },
 ];
 
-// Khoảng thời gian kết thúc hôm nay, dài "days" ngày (tính cả hôm nay)
+// Khoảng thời gian kết thúc hôm nay (tính cả hôm nay)
 function getPeriodRange(periodKey, today) {
-  const option = PERIOD_OPTIONS.find((item) => item.key === periodKey) || PERIOD_OPTIONS[1];
-  return { start: addDays(today, -(option.days - 1)), end: today };
+  if (periodKey === "month") {
+    return { start: startOfMonth(today), end: today };
+  }
+  const days = periodKey === "30d" ? 30 : 7;
+  return { start: addDays(today, -(days - 1)), end: today };
+}
+
+// Khoảng thời gian của biểu đồ trên Tổng quan:
+// theo tuần là 4 tuần gần nhất, theo tháng là 6 tháng gần nhất
+function getChartRange(mode, today) {
+  if (mode === "month") {
+    return { start: addMonths(startOfMonth(today), -5), end: today };
+  }
+  return { start: addDays(startOfWeek(today), -21), end: today };
 }
 
 // Giao dịch có ngày nằm trong khoảng [start, end]

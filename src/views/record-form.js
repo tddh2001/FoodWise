@@ -1,9 +1,8 @@
 // SCR-007 — Ghi nhận dùng / bỏ (FR-06, FR-07, BR-03, BR-04).
 // type: "used" (đã dùng) hoặc "discarded" (bỏ đi).
 
-function renderRecordPage(foodId, type) {
+function renderRecordPage(foodId, type, returnRoute) {
   const food = findFood(appData, foodId);
-  const returnRoute = getBackRoute("#/foods");
   if (!food || food.quantity <= 0 || !TRANSACTION_TYPES[type]) {
     return el("div", { class: "page" },
       el("h1", { text: "Không ghi nhận được" }),
@@ -16,9 +15,20 @@ function renderRecordPage(foodId, type) {
   const remainingText = formatQuantity(food.quantity, food.unit);
 
   // Số lượng điền sẵn bằng số còn lại (P-03)
-  const quantityInput = textInput(formatNumber(fromBaseAmount(food.quantity, food.unit)), { inputmode: "decimal", autocomplete: "off" });
-  const unitSelect = selectInput(toOptions(getCompatibleUnits(food.unit)), food.unit);
-  const allButton = button((isUsed ? "Dùng hết " : "Bỏ hết ") + remainingText, null, { class: "button" });
+  const quantityInput = textInput(formatNumber(fromBaseAmount(food.quantity, food.unit)), {
+    inputmode: "decimal", autocomplete: "off", class: "input quantity-input",
+  });
+  quantityInput.setAttribute("aria-label", isUsed ? "Số lượng đã dùng" : "Số lượng bỏ đi");
+
+  // Đơn vị: chỉ có một lựa chọn (quả, hộp…) thì hiện như ô chữ; g/kg hoặc ml/lít thì cho chọn
+  const units = getCompatibleUnits(food.unit);
+  const unitSelect = selectInput(toOptions(units), food.unit);
+  unitSelect.setAttribute("aria-label", "Đơn vị");
+  const unitControl = units.length > 1 ? unitSelect : el("span", { class: "unit-chip", text: food.unit });
+
+  const allButton = button(isUsed ? "Dùng hết" : "Bỏ hết", null, {
+    class: "button all-button", "aria-label": (isUsed ? "Dùng hết " : "Bỏ hết ") + remainingText,
+  });
   allButton.addEventListener("click", () => {
     unitSelect.value = food.unit;
     quantityInput.value = formatNumber(fromBaseAmount(food.quantity, food.unit));
@@ -26,16 +36,24 @@ function renderRecordPage(foodId, type) {
   });
   const dateInput = el("input", { type: "date", class: "input", value: today, max: today });
 
-  const quantityField = formField("quantity", "Số lượng", quantityInput);
-  quantityField.appendChild(allButton);
+  const quantityField = el("div", { class: "field", "data-field": "quantity" },
+    el("span", { class: "field-label", text: isUsed ? "Số lượng đã dùng" : "Số lượng bỏ đi" }),
+    el("div", { class: "quantity-row" }, quantityInput, unitControl, allButton),
+    el("p", { class: "field-error", id: "quantity-error" }),
+  );
+  quantityInput.setAttribute("aria-describedby", "quantity-error");
 
-  const form = el("form", { class: "form", novalidate: true },
-    el("div", { class: "field-row" }, quantityField, formField("unit", "Đơn vị", unitSelect)),
+  const title = (isUsed ? "Ghi nhận đã dùng" : "Ghi nhận bỏ đi");
+  const form = el("form", { class: "card form form-card", novalidate: true },
+    el("h1", { class: "card-title mobile-visually-hidden", text: title + ": " + food.name }),
+    renderRecordSummary(food, type, today, remainingText),
+    quantityField,
+    el("div", { class: "unit-error", "data-field": "unit" }, el("p", { class: "field-error" })),
     isUsed ? null : renderReasonField(),
     formField("date", "Ngày ghi nhận", dateInput, "Mặc định là hôm nay. Có thể chọn ngày trước đó."),
     el("div", { class: "form-actions" },
+      linkButton("Hủy", null, returnRoute, "button cancel-button"),
       button("Xác nhận", null, { type: "submit", class: "button button-primary" }),
-      linkButton("Hủy", null, returnRoute, "button"),
     ),
   );
 
@@ -58,22 +76,24 @@ function renderRecordPage(foodId, type) {
     saveRecord(food, values, returnRoute);
   });
 
-  const title = (isUsed ? "Ghi nhận đã dùng: " : "Ghi nhận bỏ đi: ") + food.name;
-  const page = el("div", { class: "page narrow" },
-    el("h1", { text: title }),
-    el("div", { class: "section" },
-      el("p", { class: "item-quantity", text: "Còn lại: " + remainingText }),
-      statusBlock(food, today),
-    ),
-    form,
-  );
-
   // Con trỏ đặt sẵn ở ô số lượng, chữ đã được chọn để gõ đè (P-03)
   setTimeout(() => {
     quantityInput.focus();
     quantityInput.select();
   }, 0);
-  return page;
+  return el("div", { class: "page" }, form);
+}
+
+// Phần đầu: ô biểu tượng, tên món, trạng thái và số còn lại
+function renderRecordSummary(food, type, today, remainingText) {
+  return el("div", { class: "record-summary" },
+    el("div", { class: "record-icon " + type }, icon(TRANSACTION_TYPES[type].icon)),
+    el("div", { class: "section" },
+      el("p", { class: "card-title", text: food.name }),
+      statusBlock(food, today),
+      el("p", { class: "muted", text: "Còn lại: " + remainingText }),
+    ),
+  );
 }
 
 // Nhóm lựa chọn lý do bỏ đi (BR-04); "Lý do khác" có ô mô tả không bắt buộc (UD-15)
@@ -91,7 +111,7 @@ function renderReasonField() {
   const errorId = newFieldId("reason") + "-error";
   return el("div", { class: "section" },
     el("fieldset", { class: "field", "data-field": "reason", "aria-describedby": errorId },
-      el("legend", { text: "Lý do bỏ đi (bắt buộc)" }),
+      el("legend", { text: "Lý do (bắt buộc)" }),
       choices,
       el("p", { class: "field-error", id: errorId }),
     ),
