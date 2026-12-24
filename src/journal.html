@@ -16,19 +16,8 @@
     <a href="food-form.html?mode=add" class="button button-primary">+ Thêm thực phẩm</a>
   </header>
 
-  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
-  <nav class="main-nav" aria-label="Điều hướng chính">
-    <div class="nav-logo">
-      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    </div>
-    <ul>
-      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
-      <li><a href="foods.html"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
-      <li><a href="journal.html" aria-current="page"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
-      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
-      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
-    </ul>
-  </nav>
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="journal"></nav>
 
   <main id="app" class="app-main">
     <div class="page">
@@ -63,6 +52,9 @@
   <script src="features/foods.js"></script>
   <script src="features/transactions.js"></script>
   <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>

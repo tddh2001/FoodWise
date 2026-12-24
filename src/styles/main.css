@@ -1771,6 +1771,13 @@ details.more > .details-body {
   color: var(--color-tx-discarded-ink);
 }
 
+/* Điện thoại: các phần xếp dọc, có khoảng cách. Máy tính: hai cột. */
+.report-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 @media (min-width: 768px) {
   .report-grid {
     display: grid;
@@ -1938,4 +1945,346 @@ details.more > .details-body {
   .card {
     box-shadow: none;
   }
+}
+
+/* =====================================================================
+   Thực đơn, đi chợ, món ăn, gia đình
+   ===================================================================== */
+
+/* Thanh điều hướng: điện thoại chỉ hiện 4 mục chính + "Thêm"; máy tính hiện mọi mục, không có "Thêm" */
+@media (max-width: 767px) {
+  .main-nav .nav-extra {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .main-nav .nav-more {
+    display: none;
+  }
+}
+
+/* Thẻ bấm được cả thẻ (gợi ý, mục trong trang "Thêm") */
+.suggest-card,
+.menu-link {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-ink-primary);
+  text-decoration: none;
+}
+
+.suggest-card > .icon:first-child {
+  color: var(--color-status-soon-border);
+}
+
+.suggest-card .page-title,
+.menu-link .page-title {
+  flex: 1;
+}
+
+/* Nhãn nhỏ: loại món, thời gian, đủ nguyên liệu… */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-secondary);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tag .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tag.ok {
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+}
+
+.tag.urgent {
+  background: var(--color-status-soon-fill);
+  color: var(--color-status-soon-ink);
+}
+
+/* Lời nhắc món không hợp khẩu vị / dị ứng */
+.warn-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-status-soon-fill);
+  color: var(--color-status-soon-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Thẻ một món ăn trong danh sách */
+.recipe-card {
+  position: relative;
+  gap: var(--space-2);
+}
+
+.recipe-card .recipe-name {
+  color: var(--color-ink-primary);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+/* Cả thẻ bấm được nhờ đường dẫn ở tên món */
+.recipe-card .recipe-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.recipe-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .recipe-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .recipe-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Ô tăng/giảm số người */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stepper .button {
+  width: var(--touch-target);
+  padding: 0;
+}
+
+.stepper-value {
+  min-width: 72px;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+/* Nguyên liệu của một món */
+.ingredient-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ingredient-row .tag {
+  white-space: nowrap;
+}
+
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.step-list li::marker {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Thực đơn tuần: tuần, dải 7 ngày */
+.week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.week-nav .button {
+  width: var(--touch-target);
+  padding: 0;
+}
+
+.week-title {
+  text-align: center;
+}
+
+.day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+}
+
+.day-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-ink-primary);
+  font-size: var(--font-size-meta);
+  text-decoration: none;
+}
+
+.day-pill strong {
+  font-size: var(--font-size-body);
+}
+
+.day-pill.today {
+  border-color: var(--color-primary);
+}
+
+.day-pill[aria-current="date"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-ink-on-fill);
+}
+
+/* Chấm nhỏ cho ngày đã có món */
+.day-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.meal-card {
+  gap: var(--space-2);
+}
+
+.meal-card.extra {
+  border: 2px solid var(--color-primary);
+}
+
+.meal-card.cooked {
+  background: var(--color-surface-sunken);
+}
+
+.meal-slot {
+  color: var(--color-ink-secondary);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.02em;
+}
+
+.meal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meal-actions .button {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+}
+
+/* Danh sách đi chợ */
+.progress {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  transition: width var(--motion-medium) var(--ease-out);
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+.check-row input {
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+}
+
+.check-row .page-title {
+  flex: 1;
+}
+
+.check-row .amount {
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+/* Dòng đã mua: gạch ngang nhưng vẫn đọc được */
+.check-row.done .item-title {
+  color: var(--color-ink-secondary);
+  text-decoration: line-through;
+}
+
+/* Ô tick khẩu vị, dị ứng */
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+@media (min-width: 480px) {
+  .checkbox-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.choice input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+/* Hộp thoại "Đã nấu": các dòng nguyên liệu sẽ trừ */
+.cook-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cook-row .input {
+  width: 96px;
+  min-height: 40px;
+}
+
+.dialog .choice-list {
+  max-height: 50vh;
+  overflow-y: auto;
 }

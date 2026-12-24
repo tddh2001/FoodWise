@@ -16,19 +16,8 @@
     <a href="food-form.html?mode=add" class="button button-primary">+ Thêm thực phẩm</a>
   </header>
 
-  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
-  <nav class="main-nav" aria-label="Điều hướng chính">
-    <div class="nav-logo">
-      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    </div>
-    <ul>
-      <li><a href="index.html" aria-current="page"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
-      <li><a href="foods.html"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
-      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
-      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
-      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
-    </ul>
-  </nav>
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="index"></nav>
 
   <main id="app" class="app-main">
     <div class="page">
@@ -50,6 +39,15 @@
           <button type="button" class="button button-link" id="threshold-button">Ngưỡng nhắc việc là gì?</button>
         </div>
         <div id="alert-list"></div>
+      </section>
+
+      <!-- Hôm nay ăn gì: món của thực đơn hôm nay, hoặc gợi ý từ tủ lạnh -->
+      <section class="card" id="today-card" aria-labelledby="today-title" hidden>
+        <div class="card-header">
+          <h2 id="today-title" class="card-title">Hôm nay ăn gì</h2>
+          <a href="menu.html" class="button button-link">Xem thực đơn</a>
+        </div>
+        <ul class="divided-list" id="today-list"></ul>
       </section>
 
       <!-- (2) Chọn khoảng thời gian và các thẻ số liệu -->
@@ -76,6 +74,9 @@
   <script src="features/foods.js"></script>
   <script src="features/transactions.js"></script>
   <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -108,7 +109,7 @@
       if (alertFoods.length === 0) {
         area.append(
           el("p", { text: "Không có thực phẩm cần chú ý lúc này." }),
-          el("a", { href: "foods.html", text: "Xem danh sách thực phẩm" }),
+          el("a", { href: "foods.html", text: "Xem tủ lạnh" }),
         );
         return;
       }
@@ -223,6 +224,39 @@
       area.appendChild(card);
     }
 
+    // Thẻ "Hôm nay ăn gì": có thực đơn hôm nay thì hiện món, chưa có thì gợi ý từ tủ lạnh
+    function renderTodayCard(today) {
+      loadRecipeBook().then((loaded) => {
+        if (!loaded) {
+          return;
+        }
+        const card = document.getElementById("today-card");
+        const list = document.getElementById("today-list");
+        const meals = getDayMeals(appData, today).filter((meal) => findRecipe(meal.recipeId));
+        if (meals.length > 0) {
+          for (const meal of meals) {
+            const recipe = findRecipe(meal.recipeId);
+            list.appendChild(el("li", { class: "ingredient-row" },
+              el("a", { href: recipeDetailUrl(recipe.id), class: "alert-name", text: recipe.name }),
+              meal.cooked ? el("span", { class: "tag ok" }, icon("task_alt"), "Đã nấu") : el("span", { class: "tag", text: RECIPE_TYPES[recipe.type] })));
+          }
+        } else {
+          document.getElementById("today-title").textContent = "Hôm nay ăn gì? Gợi ý từ tủ lạnh";
+          const suggestions = suggestRecipes(appData, today).slice(0, 3);
+          for (const item of suggestions) {
+            const note = item.check.missing.length === 0 ? "Đủ nguyên liệu" : "Cần mua: " + item.check.missing.join(", ");
+            list.appendChild(el("li", { class: "ingredient-row" },
+              el("a", { href: recipeDetailUrl(item.recipe.id), class: "alert-name", text: item.recipe.name }),
+              el("span", { class: item.check.missing.length === 0 ? "tag ok" : "tag", text: note })));
+          }
+          if (suggestions.length === 0) {
+            list.appendChild(el("li", {}, el("p", { class: "muted", text: "Chưa có món nào dùng được đồ trong tủ. Lên thực đơn tuần để biết cần mua gì." })));
+          }
+        }
+        card.hidden = false;
+      });
+    }
+
     // Bắt đầu trang
     drawIcons();
     if (startPage(true)) {
@@ -231,8 +265,9 @@
       document.getElementById("today-text").textContent = formatToday(today);
       document.getElementById("threshold-button").addEventListener("click", showThresholdDialog);
       document.getElementById("total-text").textContent =
-        "Tổng số loại thực phẩm đang quản lý: " + getFoodsInStock(appData).length;
+        "Số món đang có trong tủ lạnh: " + getFoodsInStock(appData).length;
       renderAlerts(today);
+      renderTodayCard(today);
       renderStats(today);
       renderChart(today);
     }

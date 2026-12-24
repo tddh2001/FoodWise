@@ -6,7 +6,11 @@ const FOOD_GROUPS = [
   "Đồ uống", "Ngũ cốc & tinh bột", "Gia vị", "Đồ khô & đóng hộp", "Khác",
 ];
 
-const LOCATIONS = ["Tủ lạnh", "Ngăn đông", "Kệ bếp", "Khác"];
+// FoodWise chỉ quản lý đồ ăn trong tủ lạnh, nên vị trí là các ngăn của tủ
+const LOCATIONS = ["Ngăn mát", "Ngăn đông", "Cửa tủ"];
+
+// Vị trí ở bản cũ (khi còn quản lý cả ngoài tủ lạnh) đổi sang vị trí mới; "" là chưa chọn
+const OLD_LOCATIONS = { "Tủ lạnh": "Ngăn mát", "Kệ bếp": "", "Khác": "" };
 
 const NAME_MAX_LENGTH = 60;
 const NOTE_MAX_LENGTH = 200;

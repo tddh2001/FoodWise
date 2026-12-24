@@ -12,27 +12,16 @@
 <body class="layout-main">
   <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
   <header class="mobile-header">
-    <a href="foods.html" class="header-back"><span data-icon="arrow_back"></span><span>Thực phẩm</span></a>
+    <a href="foods.html" class="header-back"><span data-icon="arrow_back"></span><span>Tủ lạnh</span></a>
     <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
   </header>
 
-  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
-  <nav class="main-nav" aria-label="Điều hướng chính">
-    <div class="nav-logo">
-      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    </div>
-    <ul>
-      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
-      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
-      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
-      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
-      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
-    </ul>
-  </nav>
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="fridge"></nav>
 
   <main id="app" class="app-main">
     <div class="page">
-      <a href="foods.html" class="button button-link desktop-only"><span data-icon="arrow_back"></span><span>Thực phẩm</span></a>
+      <a href="foods.html" class="button button-link desktop-only"><span data-icon="arrow_back"></span><span>Tủ lạnh</span></a>
       <div class="page-title">
         <h1>Đã hết</h1>
         <p class="muted">Các món đã dùng hoặc bỏ hết. Lịch sử vẫn được giữ.</p>
@@ -55,6 +44,9 @@
   <script src="features/foods.js"></script>
   <script src="features/transactions.js"></script>
   <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!-- Thêm / sửa một thành viên: tên gọi, khẩu vị, dị ứng / không ăn.
+     Địa chỉ: member-form.html (thêm) hoặc member-form.html?id=<mã thành viên> (sửa) -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thành viên · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-form">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại): "Hủy" bên trái, tiêu đề ở giữa -->
+  <header class="mobile-header form-header">
+    <a href="family.html" class="header-back">Hủy</a>
+    <span class="header-title page-heading-text">Thêm thành viên</span>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="family"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <form class="card form form-card" id="member-form" novalidate>
+        <h1 class="card-title mobile-visually-hidden page-heading-text">Thêm thành viên</h1>
+
+        <div class="field" data-field="name">
+          <label for="name-input">Tên gọi (bắt buộc)</label>
+          <input type="text" id="name-input" class="input" maxlength="30" autocomplete="off"
+            placeholder="Ví dụ: Mẹ, Bố, Bé Na" aria-describedby="name-hint name-error">
+          <p class="field-hint" id="name-hint">Chỉ cần tên gọi trong nhà, không cần tên thật.</p>
+          <p class="field-error" id="name-error"></p>
+        </div>
+
+        <fieldset class="field">
+          <legend>Khẩu vị</legend>
+          <div class="checkbox-grid" id="taste-options"></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Dị ứng hoặc không ăn</legend>
+          <div class="checkbox-grid" id="avoid-options"></div>
+        </fieldset>
+
+        <p class="meta">Thực đơn tự động sẽ tránh các món có những thứ đã tick. Khi bạn tự chọn món, app sẽ ghi "Không hợp" để nhắc.</p>
+
+        <div class="form-actions">
+          <a href="family.html" class="button cancel-button">Hủy</a>
+          <button type="submit" class="button button-primary">Lưu</button>
+        </div>
+      </form>
+      <div class="bottom-actions" id="delete-area" hidden>
+        <button type="button" class="button button-text danger" id="delete-button">Xóa thành viên</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Thành viên -->
+  <script>
+    const form = document.getElementById("member-form");
+    const nameInput = document.getElementById("name-input");
+
+    // Vẽ các ô tick từ danh sách AVOID_OPTIONS (khẩu vị và dị ứng / không ăn)
+    function renderOptions(checkedKeys) {
+      for (const option of AVOID_OPTIONS) {
+        const box = el("input", { type: "checkbox", name: "avoid", value: option.key, checked: checkedKeys.includes(option.key) });
+        const target = document.getElementById(option.kind === "taste" ? "taste-options" : "avoid-options");
+        target.appendChild(el("label", { class: "choice" }, box, option.label));
+      }
+    }
+
+    function readValues() {
+      return {
+        name: nameInput.value,
+        avoid: [...form.querySelectorAll("input[name=avoid]:checked")].map((box) => box.value),
+      };
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      const member = findMember(appData, getQueryParam("id"));
+      const title = member ? "Sửa thành viên" : "Thêm thành viên";
+      document.title = title + " · FoodWise";
+      for (const heading of document.querySelectorAll(".page-heading-text")) {
+        heading.textContent = title;
+      }
+      nameInput.value = member ? member.name : "";
+      renderOptions(member ? member.avoid : []);
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const values = readValues();
+        if (showFormErrors(form, validateMemberForm(values))) {
+          return;
+        }
+        const ok = commitChange(() => {
+          if (member) {
+            updateMember(appData, member.id, values);
+          } else {
+            addMember(appData, values);
+          }
+        });
+        if (!ok) {
+          showSaveErrorDialog();
+          return;
+        }
+        goToPage("family.html", member ? "Đã lưu thay đổi cho " + values.name.trim() + "." : "Đã thêm " + values.name.trim() + ".");
+      });
+
+      if (member) {
+        document.getElementById("delete-area").hidden = false;
+        document.getElementById("delete-button").addEventListener("click", () => {
+          showConfirmDialog("Xóa thành viên", ["Xóa " + member.name + " khỏi gia đình?"], "Xóa thành viên", () => {
+            if (commitChange(() => deleteMember(appData, member.id))) {
+              goToPage("family.html", "Đã xóa " + member.name + ".");
+            } else {
+              showSaveErrorDialog();
+            }
+          });
+        });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Trang "Thêm": trên điện thoại, thanh dưới chỉ có 4 mục chính; các mục còn lại mở từ đây. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thêm · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    <a href="food-form.html?mode=add" class="button button-primary">+ Thêm thực phẩm</a>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="more"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <h1>Thêm</h1>
+      <a href="recipes.html" class="card menu-link">
+        <span data-icon="menu_book"></span>
+        <span class="page-title"><strong>Món ăn</strong><span class="muted">50 món gia đình, cách làm, gợi ý từ tủ lạnh</span></span>
+        <span data-icon="chevron_right"></span>
+      </a>
+      <a href="family.html" class="card menu-link">
+        <span data-icon="group"></span>
+        <span class="page-title"><strong>Gia đình</strong><span class="muted">Số người ăn, khẩu vị và dị ứng của từng người</span></span>
+        <span data-icon="chevron_right"></span>
+      </a>
+      <a href="journal.html" class="card menu-link">
+        <span data-icon="receipt_long"></span>
+        <span class="page-title"><strong>Nhật ký</strong><span class="muted">Các lần ghi nhận đã dùng và bỏ đi</span></span>
+        <span data-icon="chevron_right"></span>
+      </a>
+      <a href="report.html" class="card menu-link">
+        <span data-icon="bar_chart"></span>
+        <span class="page-title"><strong>Báo cáo</strong><span class="muted">Đã dùng và bỏ đi bao nhiêu</span></span>
+        <span data-icon="chevron_right"></span>
+      </a>
+      <a href="data.html" class="card menu-link">
+        <span data-icon="database"></span>
+        <span class="page-title"><strong>Dữ liệu</strong><span class="muted">Sao lưu, khôi phục, dữ liệu mẫu</span></span>
+        <span data-icon="chevron_right"></span>
+      </a>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Thêm -->
+  <script>
+    drawIcons();
+    startPage(false);
+  </script>
+</body>
+</html>

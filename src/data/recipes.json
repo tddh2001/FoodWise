@@ -1,0 +1,707 @@
+{
+  "version": 1,
+  "note": "50 món ăn gia đình đơn giản. type: man (món mặn), rau (món rau), canh (món canh). Định lượng cho servings người; app tự nhân/chia theo số người ăn. Mỗi nguyên liệu trỏ tới id trong ingredients.json. tags: thêm nhãn kiêng cho cả món (ví dụ cay).",
+  "recipes": [
+    {
+      "id": "thit-kho-trung", "name": "Thịt kho trứng", "type": "man", "servings": 4, "minutes": 60, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "thit-ba-chi", "amount": 500, "unit": "g" },
+        { "id": "trung-ga", "amount": 6, "unit": "quả" },
+        { "id": "nuoc-dua", "amount": 400, "unit": "ml" },
+        { "id": "hanh-tim", "amount": 20, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 3, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Luộc trứng, bóc vỏ. Thịt cắt miếng vừa ăn, ướp nước mắm, đường, hành tím 20 phút.",
+        "Thắng đường cho có màu cánh gián, cho thịt vào đảo săn.",
+        "Đổ nước dừa và trứng vào, đun lửa nhỏ khoảng 40 phút đến khi thịt mềm."
+      ]
+    },
+    {
+      "id": "suon-ram-man-ngot", "name": "Sườn ram mặn ngọt", "type": "man", "servings": 4, "minutes": 40, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "suon-non", "amount": 600, "unit": "g" },
+        { "id": "hanh-tim", "amount": 20, "unit": "g" },
+        { "id": "toi", "amount": 10, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Sườn chặt miếng nhỏ, chần qua nước sôi rồi rửa sạch.",
+        "Phi thơm hành tím, tỏi; cho sườn vào chiên vàng các mặt.",
+        "Thêm nước mắm, đường, đảo đều đến khi nước sệt lại bám vào sườn."
+      ]
+    },
+    {
+      "id": "ga-kho-gung", "name": "Gà kho gừng", "type": "man", "servings": 4, "minutes": 40, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "thit-ga", "amount": 600, "unit": "g" },
+        { "id": "gung", "amount": 30, "unit": "g" },
+        { "id": "hanh-tim", "amount": 20, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Gà chặt miếng, ướp nước mắm, đường, hành tím 15 phút. Gừng thái sợi.",
+        "Phi thơm gừng, cho gà vào đảo săn.",
+        "Thêm chút nước, kho lửa nhỏ 25 phút đến khi nước sánh lại."
+      ]
+    },
+    {
+      "id": "ca-kho-to", "name": "Cá lóc kho tộ", "type": "man", "servings": 4, "minutes": 50, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "ca-loc", "amount": 600, "unit": "g" },
+        { "id": "hanh-tim", "amount": 20, "unit": "g" },
+        { "id": "ot", "amount": 5, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 3, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng canh" },
+        { "id": "tieu", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Cá làm sạch, cắt khúc, ướp nước mắm, đường, hành tím, tiêu 30 phút.",
+        "Xếp cá vào nồi đất, thêm ít nước và ớt.",
+        "Kho lửa nhỏ khoảng 20 phút, trở mặt cá một lần."
+      ]
+    },
+    {
+      "id": "trung-chien-thit-bam", "name": "Trứng chiên thịt bằm", "type": "man", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "trung-ga", "amount": 5, "unit": "quả" },
+        { "id": "thit-heo-xay", "amount": 200, "unit": "g" },
+        { "id": "hanh-la", "amount": 1, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Đánh tan trứng với thịt bằm, hành lá thái nhỏ và nước mắm.",
+        "Đổ vào chảo dầu nóng, chiên lửa vừa đến khi vàng hai mặt."
+      ]
+    },
+    {
+      "id": "dau-phu-sot-ca-chua", "name": "Đậu phụ sốt cà chua", "type": "man", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "dau-phu", "amount": 4, "unit": "cái" },
+        { "id": "ca-chua", "amount": 300, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" },
+        { "id": "dau-an", "amount": 3, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Đậu phụ cắt miếng, chiên vàng.",
+        "Xào cà chua cho nhừ, nêm nước mắm.",
+        "Cho đậu vào, đun nhỏ lửa 5 phút, rắc hành lá."
+      ]
+    },
+    {
+      "id": "bo-xao-hanh-tay", "name": "Bò xào hành tây", "type": "man", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "thit-bo", "amount": 400, "unit": "g" },
+        { "id": "hanh-tay", "amount": 200, "unit": "g" },
+        { "id": "toi", "amount": 10, "unit": "g" },
+        { "id": "dau-hao", "amount": 1, "unit": "muỗng canh" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Bò thái mỏng, ướp dầu hào, tỏi 15 phút. Hành tây cắt múi cau.",
+        "Xào bò lửa lớn đến khi tái thì múc ra.",
+        "Xào hành tây vừa chín, cho bò vào đảo nhanh rồi tắt bếp."
+      ]
+    },
+    {
+      "id": "ca-thu-sot-ca-chua", "name": "Cá thu sốt cà chua", "type": "man", "servings": 4, "minutes": 35, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "ca-thu", "amount": 500, "unit": "g" },
+        { "id": "ca-chua", "amount": 300, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "dau-an", "amount": 3, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Cá thu cắt khúc, chiên vàng hai mặt.",
+        "Xào cà chua với chút nước mắm thành sốt.",
+        "Cho cá vào sốt, đun nhỏ lửa 10 phút, rắc hành lá."
+      ]
+    },
+    {
+      "id": "tom-rang-thit", "name": "Tôm rang thịt ba chỉ", "type": "man", "servings": 4, "minutes": 25, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "tom", "amount": 300, "unit": "g" },
+        { "id": "thit-ba-chi", "amount": 200, "unit": "g" },
+        { "id": "hanh-tim", "amount": 15, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Thịt ba chỉ thái mỏng, rang cho ra mỡ.",
+        "Cho tôm và hành tím vào rang đến khi tôm đỏ.",
+        "Nêm nước mắm, đường, đảo đến khi khô lại."
+      ]
+    },
+    {
+      "id": "ga-chien-nuoc-mam", "name": "Cánh gà chiên nước mắm", "type": "man", "servings": 4, "minutes": 35, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "canh-ga", "amount": 800, "unit": "g" },
+        { "id": "toi", "amount": 20, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 3, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 2, "unit": "muỗng canh" },
+        { "id": "dau-an", "amount": 200, "unit": "ml" }
+      ],
+      "steps": [
+        "Cánh gà rửa sạch, để ráo, chiên vàng giòn.",
+        "Phi tỏi, cho nước mắm và đường vào nấu sánh.",
+        "Cho cánh gà vào đảo đều cho thấm sốt."
+      ]
+    },
+    {
+      "id": "thit-luoc", "name": "Thịt ba chỉ luộc", "type": "man", "servings": 4, "minutes": 30, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "thit-ba-chi", "amount": 500, "unit": "g" },
+        { "id": "hanh-tim", "amount": 10, "unit": "g" },
+        { "id": "muoi", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Cho thịt vào nồi nước lạnh có chút muối và hành tím đập dập.",
+        "Luộc khoảng 25 phút đến khi xiên que không thấy nước hồng.",
+        "Vớt ra, để nguội bớt rồi thái mỏng, chấm nước mắm."
+      ]
+    },
+    {
+      "id": "trung-hap-thit", "name": "Trứng hấp thịt", "type": "man", "servings": 4, "minutes": 30, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "trung-ga", "amount": 4, "unit": "quả" },
+        { "id": "thit-heo-xay", "amount": 150, "unit": "g" },
+        { "id": "hanh-la", "amount": 1, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Trộn đều trứng, thịt xay, hành lá và nước mắm.",
+        "Đổ vào bát, hấp cách thủy khoảng 20 phút."
+      ]
+    },
+    {
+      "id": "dau-phu-nhoi-thit", "name": "Đậu phụ nhồi thịt sốt cà", "type": "man", "servings": 4, "minutes": 40, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "dau-phu", "amount": 4, "unit": "cái" },
+        { "id": "thit-heo-xay", "amount": 200, "unit": "g" },
+        { "id": "ca-chua", "amount": 200, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Đậu phụ cắt đôi, khoét giữa, nhồi thịt xay đã ướp nước mắm.",
+        "Chiên đậu vàng mặt có thịt trước.",
+        "Xào cà chua làm sốt, cho đậu vào đun 10 phút, rắc hành lá."
+      ]
+    },
+    {
+      "id": "muc-xao-chua-ngot", "name": "Mực xào chua ngọt", "type": "man", "servings": 4, "minutes": 25, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "muc", "amount": 400, "unit": "g" },
+        { "id": "dua", "amount": 200, "unit": "g" },
+        { "id": "ca-chua", "amount": 150, "unit": "g" },
+        { "id": "hanh-tay", "amount": 100, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Mực làm sạch, khứa vảy rồng, cắt miếng.",
+        "Xào mực lửa lớn 2 phút rồi múc ra.",
+        "Xào dứa, cà chua, hành tây; nêm nước mắm, đường; cho mực vào đảo đều."
+      ]
+    },
+    {
+      "id": "bo-luc-lac", "name": "Bò lúc lắc", "type": "man", "servings": 4, "minutes": 25, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "thit-bo", "amount": 400, "unit": "g" },
+        { "id": "ot-chuong", "amount": 150, "unit": "g" },
+        { "id": "hanh-tay", "amount": 100, "unit": "g" },
+        { "id": "toi", "amount": 10, "unit": "g" },
+        { "id": "dau-hao", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Bò cắt hạt lựu, ướp dầu hào, tỏi 15 phút. Ớt chuông, hành tây cắt vuông.",
+        "Áp chảo bò lửa thật lớn, lắc chảo cho xém đều.",
+        "Cho ớt chuông, hành tây vào đảo nhanh 1 phút."
+      ]
+    },
+    {
+      "id": "suon-xao-chua-ngot", "name": "Sườn xào chua ngọt", "type": "man", "servings": 4, "minutes": 45, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "suon-non", "amount": 600, "unit": "g" },
+        { "id": "ca-chua", "amount": 200, "unit": "g" },
+        { "id": "toi", "amount": 10, "unit": "g" },
+        { "id": "giam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 2, "unit": "muỗng canh" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Sườn chặt miếng, luộc sơ 10 phút rồi chiên vàng.",
+        "Phi tỏi, xào cà chua, thêm giấm, đường, nước mắm thành sốt.",
+        "Cho sườn vào đảo đến khi sốt sánh, bám đều."
+      ]
+    },
+    {
+      "id": "ca-ro-phi-chien", "name": "Cá rô phi chiên giòn", "type": "man", "servings": 4, "minutes": 30, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "ca-ro-phi", "amount": 700, "unit": "g" },
+        { "id": "muoi", "amount": 1, "unit": "muỗng cà phê" },
+        { "id": "dau-an", "amount": 300, "unit": "ml" }
+      ],
+      "steps": [
+        "Cá làm sạch, khứa vài đường, xát muối, để ráo.",
+        "Chiên ngập dầu lửa vừa đến khi vàng giòn hai mặt.",
+        "Ăn kèm nước mắm gừng hoặc nước mắm tỏi ớt."
+      ]
+    },
+    {
+      "id": "thit-kho-tieu", "name": "Thịt nạc kho tiêu", "type": "man", "servings": 4, "minutes": 45, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "thit-nac-vai", "amount": 500, "unit": "g" },
+        { "id": "hanh-tim", "amount": 20, "unit": "g" },
+        { "id": "tieu", "amount": 1, "unit": "muỗng canh" },
+        { "id": "nuoc-mam", "amount": 3, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Thịt thái miếng, ướp nước mắm, đường, hành tím 20 phút.",
+        "Đảo săn thịt, thêm chút nước.",
+        "Kho lửa nhỏ 30 phút đến khi keo lại, rắc nhiều tiêu."
+      ]
+    },
+    {
+      "id": "trung-xao-ca-chua", "name": "Trứng xào cà chua", "type": "man", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "trung-ga", "amount": 5, "unit": "quả" },
+        { "id": "ca-chua", "amount": 300, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Xào cà chua với chút dầu cho mềm.",
+        "Đổ trứng đã đánh tan vào, đảo nhẹ đến khi trứng vừa chín.",
+        "Nêm nước mắm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "ga-xao-sa-ot", "name": "Gà xào sả ớt", "type": "man", "servings": 4, "minutes": 30, "difficulty": "Dễ", "tags": ["cay"],
+      "ingredients": [
+        { "id": "thit-ga", "amount": 500, "unit": "g" },
+        { "id": "sa", "amount": 50, "unit": "g" },
+        { "id": "ot", "amount": 10, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Gà chặt nhỏ, ướp nước mắm, đường, nửa phần sả băm 15 phút.",
+        "Phi thơm sả và ớt còn lại.",
+        "Cho gà vào xào lửa lớn đến khi săn và vàng."
+      ]
+    },
+    {
+      "id": "rau-muong-xao-toi", "name": "Rau muống xào tỏi", "type": "rau", "servings": 4, "minutes": 10, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "rau-muong", "amount": 2, "unit": "bó" },
+        { "id": "toi", "amount": 20, "unit": "g" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Rau muống nhặt, rửa sạch, chần qua nước sôi.",
+        "Phi thơm tỏi, cho rau vào xào lửa lớn, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "cai-thia-xao-nam", "name": "Cải thìa xào nấm", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "cai-thia", "amount": 400, "unit": "g" },
+        { "id": "nam", "amount": 150, "unit": "g" },
+        { "id": "toi", "amount": 10, "unit": "g" },
+        { "id": "dau-hao", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Cải thìa bổ đôi, nấm rửa sạch.",
+        "Phi tỏi, xào nấm trước, sau đó cho cải vào, nêm dầu hào."
+      ]
+    },
+    {
+      "id": "bap-cai-luoc", "name": "Bắp cải luộc", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "bap-cai", "amount": 500, "unit": "g" },
+        { "id": "muoi", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Bắp cải tách lá, rửa sạch, cắt miếng vừa.",
+        "Luộc trong nước sôi có chút muối khoảng 5 phút. Nước luộc dùng làm canh."
+      ]
+    },
+    {
+      "id": "dau-que-xao-toi", "name": "Đậu que xào tỏi", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "dau-que", "amount": 400, "unit": "g" },
+        { "id": "toi", "amount": 15, "unit": "g" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Đậu que tước xơ, cắt khúc, chần qua nước sôi.",
+        "Phi tỏi, xào đậu lửa lớn, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "su-su-xao-toi", "name": "Su su xào tỏi", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "su-su", "amount": 500, "unit": "g" },
+        { "id": "toi", "amount": 15, "unit": "g" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Su su gọt vỏ, thái sợi.",
+        "Phi tỏi, xào su su đến khi vừa chín, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "sup-lo-xao-ca-rot", "name": "Súp lơ xào cà rốt", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "sup-lo", "amount": 400, "unit": "g" },
+        { "id": "ca-rot", "amount": 100, "unit": "g" },
+        { "id": "toi", "amount": 10, "unit": "g" },
+        { "id": "dau-hao", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Súp lơ cắt nhánh nhỏ, cà rốt thái lát, chần qua nước sôi.",
+        "Phi tỏi, xào súp lơ và cà rốt, nêm dầu hào."
+      ]
+    },
+    {
+      "id": "cai-ngot-luoc-cham-trung", "name": "Cải ngọt luộc chấm trứng", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "cai-ngot", "amount": 500, "unit": "g" },
+        { "id": "trung-ga", "amount": 2, "unit": "quả" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Luộc cải ngọt trong nước sôi khoảng 3 phút.",
+        "Luộc chín trứng, dầm nhỏ vào bát nước mắm để chấm."
+      ]
+    },
+    {
+      "id": "muop-xao-trung", "name": "Mướp xào trứng", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "muop", "amount": 500, "unit": "g" },
+        { "id": "trung-ga", "amount": 2, "unit": "quả" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Mướp gọt vỏ, cắt miếng.",
+        "Xào mướp đến khi mềm, đổ trứng đánh tan vào đảo nhẹ.",
+        "Nêm nước mắm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "bi-xanh-xao-toi", "name": "Bí xanh xào tỏi", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "bi-xanh", "amount": 500, "unit": "g" },
+        { "id": "toi", "amount": 15, "unit": "g" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Bí xanh gọt vỏ, thái miếng dài.",
+        "Phi tỏi, xào bí lửa vừa đến khi trong, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "gia-xao-he", "name": "Giá xào hẹ", "type": "rau", "servings": 4, "minutes": 10, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "gia-do", "amount": 400, "unit": "g" },
+        { "id": "he", "amount": 1, "unit": "bó" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Giá nhặt rễ, hẹ cắt khúc.",
+        "Xào giá lửa thật lớn 1 phút, cho hẹ vào đảo nhanh, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "cai-ngot-xao-toi", "name": "Cải ngọt xào tỏi", "type": "rau", "servings": 4, "minutes": 10, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "cai-ngot", "amount": 500, "unit": "g" },
+        { "id": "toi", "amount": 15, "unit": "g" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Cải ngọt rửa sạch, cắt khúc.",
+        "Phi tỏi, xào cải lửa lớn đến khi vừa chín, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "dua-chuot-tron", "name": "Dưa chuột trộn chua ngọt", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "dua-chuot", "amount": 400, "unit": "g" },
+        { "id": "ca-rot", "amount": 100, "unit": "g" },
+        { "id": "giam", "amount": 2, "unit": "muỗng canh" },
+        { "id": "duong", "amount": 1, "unit": "muỗng canh" },
+        { "id": "toi", "amount": 5, "unit": "g" }
+      ],
+      "steps": [
+        "Dưa chuột, cà rốt thái lát mỏng.",
+        "Trộn với giấm, đường, tỏi băm; để 10 phút cho thấm."
+      ]
+    },
+    {
+      "id": "bap-cai-xao-ca-chua", "name": "Bắp cải xào cà chua", "type": "rau", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "bap-cai", "amount": 400, "unit": "g" },
+        { "id": "ca-chua", "amount": 150, "unit": "g" },
+        { "id": "dau-an", "amount": 2, "unit": "muỗng canh" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Bắp cải thái miếng, cà chua bổ múi.",
+        "Xào cà chua trước cho mềm, cho bắp cải vào xào chín tới, nêm nước mắm."
+      ]
+    },
+    {
+      "id": "rau-lang-luoc", "name": "Rau lang luộc", "type": "rau", "servings": 4, "minutes": 10, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "rau-lang", "amount": 2, "unit": "bó" },
+        { "id": "muoi", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Rau lang nhặt ngọn non, rửa sạch.",
+        "Luộc trong nước sôi có chút muối khoảng 3 phút, chấm nước mắm."
+      ]
+    },
+    {
+      "id": "dau-bap-luoc", "name": "Đậu bắp luộc", "type": "rau", "servings": 4, "minutes": 10, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "dau-bap", "amount": 300, "unit": "g" },
+        { "id": "muoi", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Đậu bắp rửa sạch, cắt bỏ cuống.",
+        "Luộc trong nước sôi có chút muối khoảng 4 phút."
+      ]
+    },
+    {
+      "id": "canh-bi-do-nau-tom", "name": "Canh bí đỏ nấu tôm", "type": "canh", "servings": 4, "minutes": 25, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "bi-do", "amount": 500, "unit": "g" },
+        { "id": "tom", "amount": 200, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Bí đỏ gọt vỏ, cắt miếng. Tôm bóc vỏ, băm nhỏ.",
+        "Xào tôm cho thơm, thêm 1 lít nước, cho bí vào nấu mềm.",
+        "Nêm hạt nêm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "canh-chua-ca-loc", "name": "Canh chua cá lóc", "type": "canh", "servings": 4, "minutes": 35, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "ca-loc", "amount": 400, "unit": "g" },
+        { "id": "ca-chua", "amount": 200, "unit": "g" },
+        { "id": "dua", "amount": 150, "unit": "g" },
+        { "id": "gia-do", "amount": 150, "unit": "g" },
+        { "id": "me", "amount": 30, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Cá cắt khúc, ướp chút nước mắm. Dầm me lấy nước chua.",
+        "Đun sôi 1,2 lít nước với nước me, cho cá vào nấu chín.",
+        "Cho dứa, cà chua, giá vào, nêm nước mắm, tắt bếp."
+      ]
+    },
+    {
+      "id": "canh-trung-ca-chua", "name": "Canh trứng cà chua", "type": "canh", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "trung-ga", "amount": 3, "unit": "quả" },
+        { "id": "ca-chua", "amount": 300, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Xào cà chua cho mềm, thêm 1 lít nước, đun sôi.",
+        "Đổ trứng đánh tan vào thành vòng tròn, khuấy nhẹ.",
+        "Nêm hạt nêm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "canh-rau-ngot-thit-bam", "name": "Canh rau ngót thịt bằm", "type": "canh", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "rau-ngot", "amount": 300, "unit": "g" },
+        { "id": "thit-heo-xay", "amount": 150, "unit": "g" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Rau ngót tuốt lá, vò nhẹ.",
+        "Xào thịt bằm, thêm 1 lít nước, đun sôi.",
+        "Cho rau ngót vào nấu 3 phút, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "canh-cai-nau-thit-bam", "name": "Canh cải nấu thịt bằm", "type": "canh", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "cai-be-xanh", "amount": 400, "unit": "g" },
+        { "id": "thit-heo-xay", "amount": 150, "unit": "g" },
+        { "id": "gung", "amount": 10, "unit": "g" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Cải cắt khúc, gừng đập dập.",
+        "Đun sôi 1 lít nước với gừng, cho thịt bằm vào.",
+        "Cho cải vào nấu chín, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "canh-mong-toi-nau-tom", "name": "Canh mồng tơi nấu tôm", "type": "canh", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "mong-toi", "amount": 400, "unit": "g" },
+        { "id": "tom", "amount": 150, "unit": "g" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Tôm bóc vỏ, giã nhỏ. Mồng tơi nhặt, rửa sạch.",
+        "Đun sôi 1 lít nước, cho tôm vào, khuấy cho tôm nổi lên.",
+        "Cho mồng tơi vào nấu 2 phút, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "canh-kho-qua-nhoi-thit", "name": "Canh khổ qua nhồi thịt", "type": "canh", "servings": 4, "minutes": 45, "difficulty": "Vừa", "tags": [],
+      "ingredients": [
+        { "id": "kho-qua", "amount": 500, "unit": "g" },
+        { "id": "thit-heo-xay", "amount": 250, "unit": "g" },
+        { "id": "hanh-la", "amount": 1, "unit": "bó" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Khổ qua cắt khúc, bỏ ruột. Thịt xay ướp nước mắm, hành lá.",
+        "Nhồi thịt vào khổ qua.",
+        "Nấu với 1,2 lít nước lửa nhỏ khoảng 30 phút."
+      ]
+    },
+    {
+      "id": "canh-bi-xanh-nau-tom", "name": "Canh bí xanh nấu tôm", "type": "canh", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "bi-xanh", "amount": 500, "unit": "g" },
+        { "id": "tom", "amount": 150, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Bí xanh gọt vỏ, thái miếng. Tôm bóc vỏ.",
+        "Đun sôi 1 lít nước, cho tôm và bí vào nấu đến khi bí trong.",
+        "Nêm hạt nêm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "canh-suon-cu-cai", "name": "Canh sườn nấu củ cải", "type": "canh", "servings": 4, "minutes": 60, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "suon-non", "amount": 400, "unit": "g" },
+        { "id": "cu-cai", "amount": 400, "unit": "g" },
+        { "id": "ca-rot", "amount": 200, "unit": "g" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Sườn chần qua nước sôi, rửa sạch.",
+        "Hầm sườn với 1,5 lít nước khoảng 40 phút.",
+        "Cho củ cải, cà rốt cắt khúc vào nấu mềm, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "canh-dau-phu-ca-chua", "name": "Canh đậu phụ cà chua", "type": "canh", "servings": 4, "minutes": 15, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "dau-phu", "amount": 2, "unit": "cái" },
+        { "id": "ca-chua", "amount": 200, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Đậu phụ cắt miếng vuông nhỏ, cà chua bổ múi.",
+        "Xào cà chua, thêm 1 lít nước, đun sôi rồi cho đậu vào.",
+        "Nêm hạt nêm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "canh-ga-nau-nam", "name": "Canh gà nấu nấm", "type": "canh", "servings": 4, "minutes": 40, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "thit-ga", "amount": 300, "unit": "g" },
+        { "id": "nam", "amount": 200, "unit": "g" },
+        { "id": "gung", "amount": 10, "unit": "g" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Gà chặt miếng nhỏ, gừng thái lát.",
+        "Nấu gà với gừng và 1,2 lít nước khoảng 25 phút.",
+        "Cho nấm vào nấu thêm 5 phút, nêm hạt nêm."
+      ]
+    },
+    {
+      "id": "canh-suon-khoai-tay", "name": "Canh sườn khoai tây cà rốt", "type": "canh", "servings": 4, "minutes": 60, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "suon-non", "amount": 400, "unit": "g" },
+        { "id": "khoai-tay", "amount": 300, "unit": "g" },
+        { "id": "ca-rot", "amount": 200, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Sườn chần qua nước sôi, hầm với 1,5 lít nước 40 phút.",
+        "Cho khoai tây, cà rốt cắt miếng vào nấu mềm.",
+        "Nêm hạt nêm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "canh-chua-tom", "name": "Canh chua tôm", "type": "canh", "servings": 4, "minutes": 25, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "tom", "amount": 250, "unit": "g" },
+        { "id": "ca-chua", "amount": 200, "unit": "g" },
+        { "id": "dua", "amount": 150, "unit": "g" },
+        { "id": "dau-bap", "amount": 100, "unit": "g" },
+        { "id": "me", "amount": 30, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 2, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Dầm me lấy nước chua, đun sôi với 1 lít nước.",
+        "Cho tôm, dứa, cà chua vào nấu chín.",
+        "Cho đậu bắp vào, nêm nước mắm, tắt bếp."
+      ]
+    },
+    {
+      "id": "canh-muop-nau-tom", "name": "Canh mướp nấu tôm", "type": "canh", "servings": 4, "minutes": 20, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "muop", "amount": 400, "unit": "g" },
+        { "id": "tom", "amount": 150, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "hat-nem", "amount": 1, "unit": "muỗng cà phê" }
+      ],
+      "steps": [
+        "Mướp gọt vỏ, cắt miếng. Tôm bóc vỏ.",
+        "Đun sôi 1 lít nước, cho tôm vào, rồi cho mướp vào nấu mềm.",
+        "Nêm hạt nêm, rắc hành lá."
+      ]
+    },
+    {
+      "id": "canh-ngao-nau-chua", "name": "Canh ngao nấu chua", "type": "canh", "servings": 4, "minutes": 25, "difficulty": "Dễ", "tags": [],
+      "ingredients": [
+        { "id": "ngao", "amount": 1000, "unit": "g" },
+        { "id": "ca-chua", "amount": 200, "unit": "g" },
+        { "id": "hanh-la", "amount": 0.5, "unit": "bó" },
+        { "id": "me", "amount": 20, "unit": "g" },
+        { "id": "nuoc-mam", "amount": 1, "unit": "muỗng canh" }
+      ],
+      "steps": [
+        "Ngao ngâm nước muối cho nhả cát, luộc cho há miệng, giữ nước luộc.",
+        "Xào cà chua, đổ nước luộc ngao và nước me vào đun sôi.",
+        "Cho ngao vào, nêm nước mắm, rắc hành lá."
+      ]
+    }
+  ]
+}

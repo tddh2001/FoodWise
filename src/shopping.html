@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<!-- Danh sách đi chợ: tự cộng nguyên liệu của thực đơn tuần (theo số người ăn), trừ đồ đang có trong tủ lạnh.
+     Địa chỉ: shopping.html?tuan=<thứ Hai của tuần>; không ghi thì là tuần này. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đi chợ · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    <button type="button" class="button button-primary share-button"><span data-icon="share"></span><span>Chia sẻ</span></button>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="shopping"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Đi chợ</h1>
+          <p class="muted" id="subtitle"></p>
+        </div>
+        <button type="button" class="button button-primary desktop-only share-button"><span data-icon="share"></span><span>Chia sẻ</span></button>
+      </div>
+
+      <!-- Chọn tuần -->
+      <div class="week-nav">
+        <a class="button" id="prev-week" aria-label="Tuần trước"><span data-icon="chevron_left"></span></a>
+        <div class="week-title">
+          <h2 id="week-title"></h2>
+          <a class="meta" id="menu-link">Xem thực đơn tuần này</a>
+        </div>
+        <a class="button" id="next-week" aria-label="Tuần sau"><span data-icon="chevron_right"></span></a>
+      </div>
+
+      <!-- Tiến độ đã mua -->
+      <section class="card" id="progress-card">
+        <p><strong id="progress-text"></strong></p>
+        <div class="progress" role="progressbar" aria-labelledby="progress-text" id="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="chip-list tabs" role="radiogroup" aria-label="Lọc danh sách">
+          <label class="chip"><input type="radio" name="filter" value="all" checked><span id="all-label">Tất cả</span></label>
+          <label class="chip"><input type="radio" name="filter" value="left"><span id="left-label">Còn phải mua</span></label>
+        </div>
+      </section>
+
+      <div class="section" id="list-area"></div>
+      <p class="meta" id="note-text">Đã trừ đồ đang có trong tủ lạnh. Gia vị (nước mắm, muối, đường, tỏi, hành tím…) coi như nhà đã có. Món đã nấu không tính nữa.</p>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Đi chợ -->
+  <script>
+    const today = todayString();
+    let weekStart = startOfWeek(today);
+    let items = [];
+    // Khi chọn "Còn phải mua", ghi lại các dòng chưa mua lúc đó.
+    // Dòng vừa tick vẫn hiện cho tới khi chọn lại bộ lọc, để không bấm nhầm dòng bên dưới.
+    let leftSnapshot = null;
+
+    // Đường dẫn "Cất vào tủ": mở biểu mẫu Thêm với tên, nhóm, số lượng, đơn vị điền sẵn
+    function storeUrl(item) {
+      let unit = item.kind;
+      let amount = item.buy;
+      if (item.kind === "weight") {
+        unit = item.buy >= 1000 ? "kg" : "g";
+        amount = fromBaseAmount(item.buy, unit);
+      } else if (item.kind === "volume") {
+        unit = item.buy >= 1000 ? "lít" : "ml";
+        amount = fromBaseAmount(item.buy, unit);
+      }
+      return "food-form.html?mode=add&name=" + encodeURIComponent(item.ingredient.name)
+        + "&group=" + encodeURIComponent(item.ingredient.group)
+        + "&unit=" + encodeURIComponent(unit) + "&quantity=" + encodeURIComponent(formatNumber(amount));
+    }
+
+    // Một dòng: ô tick, tên, dùng cho món nào, số lượng cần mua
+    function shoppingRow(item) {
+      const bought = isBought(appData, weekStart, item.key);
+      const checkbox = el("input", { type: "checkbox", checked: bought });
+      checkbox.addEventListener("change", () => {
+        if (!commitChange(() => setBought(appData, weekStart, item.key, checkbox.checked))) {
+          checkbox.checked = !checkbox.checked;
+          showSaveErrorDialog();
+          return;
+        }
+        renderList();
+      });
+      const dishes = item.usage;
+      const haveText = item.have > 0 ? " · trong tủ đã có " + formatTotal(item.kind, item.have) : "";
+      return el("li", {},
+        el("label", { class: "check-row" + (bought ? " done" : "") },
+          checkbox,
+          el("span", { class: "page-title" },
+            el("strong", { class: "item-title", text: item.ingredient.name }),
+            el("span", { class: "meta", text: dishes + haveText })),
+          el("span", { class: "amount", text: item.text })),
+        bought ? linkButton("Cất vào tủ", "kitchen", storeUrl(item), "button button-text", "Cất " + item.ingredient.name + " vào tủ lạnh") : null,
+      );
+    }
+
+    // Vẽ danh sách theo nhóm thực phẩm và tiến độ đã mua
+    function renderList() {
+      const boughtCount = items.filter((item) => isBought(appData, weekStart, item.key)).length;
+      const leftCount = items.length - boughtCount;
+      document.getElementById("progress-text").textContent = leftCount === 0
+        ? "Đã mua đủ " + items.length + " món. Về nấu thôi!"
+        : boughtCount + "/" + items.length + " đã mua · còn " + leftCount + " món";
+      document.getElementById("progress-fill").style.width = (items.length ? boughtCount / items.length * 100 : 0) + "%";
+      document.getElementById("progress-bar").setAttribute("aria-valuenow", String(boughtCount));
+      document.getElementById("progress-bar").setAttribute("aria-valuemax", String(items.length));
+      document.getElementById("all-label").textContent = "Tất cả (" + items.length + ")";
+      document.getElementById("left-label").textContent = "Còn phải mua (" + leftCount + ")";
+
+      const filter = document.querySelector("input[name=filter]:checked").value;
+      const shown = filter === "left" ? items.filter((item) => leftSnapshot.includes(item.key)) : items;
+      const area = document.getElementById("list-area");
+      clearElement(area);
+      if (shown.length === 0) {
+        area.appendChild(emptyState("Đã mua hết rồi."));
+        return;
+      }
+      // Gom theo nhóm thực phẩm
+      let currentGroup = "";
+      let list = null;
+      for (const item of shown) {
+        if (item.ingredient.group !== currentGroup) {
+          currentGroup = item.ingredient.group;
+          list = el("ul", { class: "divided-list" });
+          area.appendChild(el("section", { class: "card" }, el("h2", { class: "card-title", text: currentGroup }), list));
+        }
+        list.appendChild(shoppingRow(item));
+      }
+    }
+
+    // Chia sẻ danh sách dạng chữ (tin nhắn, Zalo…); máy không hỗ trợ thì chép vào bộ nhớ tạm
+    function shareList() {
+      const text = shoppingListText(items, appData, weekStart);
+      if (navigator.share) {
+        navigator.share({ title: "Danh sách đi chợ", text: text }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast("Đã chép danh sách đi chợ. Dán vào tin nhắn để gửi."))
+          .catch(() => showToast("Không chép được danh sách."));
+      } else {
+        showToast("Trình duyệt này không hỗ trợ chia sẻ.");
+      }
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      rememberThisPage();
+      const weekParam = getQueryParam("tuan");
+      if (isValidDateString(weekParam)) {
+        weekStart = startOfWeek(weekParam);
+      }
+      document.getElementById("week-title").textContent = formatRange(weekStart, addDays(weekStart, 6));
+      document.getElementById("prev-week").href = "shopping.html?tuan=" + addDays(weekStart, -7);
+      document.getElementById("next-week").href = "shopping.html?tuan=" + addDays(weekStart, 7);
+      document.getElementById("menu-link").href = "menu.html?tuan=" + weekStart + "&ngay=" + weekStart;
+      document.getElementById("subtitle").textContent = "Tính cho " + appData.servings + " người";
+
+      loadRecipeBook().then((loaded) => {
+        const area = document.getElementById("list-area");
+        if (!loaded) {
+          document.getElementById("progress-card").hidden = true;
+          area.appendChild(recipeLoadError());
+          return;
+        }
+        const shareButtons = document.querySelectorAll(".share-button");
+        if (!weekHasMenu(appData, weekStart)) {
+          document.getElementById("progress-card").hidden = true;
+          document.getElementById("note-text").hidden = true;
+          shareButtons.forEach((shareButton) => { shareButton.hidden = true; });
+          area.appendChild(emptyState("Tuần này chưa có thực đơn. Danh sách đi chợ được tự cộng từ thực đơn.",
+            linkButton("Tạo thực đơn tuần", "restaurant_menu", "menu.html?tuan=" + weekStart + "&ngay=" + weekStart, "button button-primary")));
+          return;
+        }
+        items = buildShoppingList(appData, weekStart, today);
+        if (items.length === 0) {
+          document.getElementById("progress-card").hidden = true;
+          shareButtons.forEach((shareButton) => { shareButton.hidden = true; });
+          area.appendChild(emptyState("Không cần mua gì: tủ lạnh đã có đủ nguyên liệu cho thực đơn tuần này."));
+          return;
+        }
+        shareButtons.forEach((shareButton) => shareButton.addEventListener("click", shareList));
+        for (const radio of document.querySelectorAll("input[name=filter]")) {
+          radio.addEventListener("change", () => {
+            leftSnapshot = items.filter((item) => !isBought(appData, weekStart, item.key)).map((item) => item.key);
+            renderList();
+          });
+        }
+        renderList();
+      });
+    }
+  </script>
+</body>
+</html>

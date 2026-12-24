@@ -67,7 +67,14 @@ function validateAppData(data) {
   if (data.version !== DATA_VERSION) {
     return { ok: false, message: "Tệp được tạo bởi phiên bản FoodWise khác nên chưa đọc được." };
   }
-  if (!Array.isArray(data.foods) || !data.foods.every(isValidFood)) {
+  if (!Array.isArray(data.foods)) {
+    return { ok: false, message: "Danh sách thực phẩm trong tệp bị lỗi." };
+  }
+  // Dữ liệu bản cũ có vị trí ngoài tủ lạnh: đổi sang vị trí mới trước khi kiểm tra
+  const foods = data.foods.map((food) => (food && food.location in OLD_LOCATIONS
+    ? Object.assign({}, food, { location: OLD_LOCATIONS[food.location] })
+    : food));
+  if (!foods.every(isValidFood)) {
     return { ok: false, message: "Danh sách thực phẩm trong tệp bị lỗi." };
   }
   if (!Array.isArray(data.transactions) || !data.transactions.every(isValidTransaction)) {
@@ -79,8 +86,12 @@ function validateAppData(data) {
     return { ok: false, message: "Số liệu thử nghiệm trong tệp bị lỗi." };
   }
   // Chỉ chép những trường đã biết, bỏ qua mọi thứ lạ trong tệp
+  const extras = validateFamilyAndMenu(data);
+  if (!extras.ok) {
+    return extras;
+  }
   const clean = createEmptyData();
-  clean.foods = data.foods.map((food) => ({
+  clean.foods = foods.map((food) => ({
     id: food.id, name: food.name, group: food.group, unit: food.unit, quantity: food.quantity,
     priorityDate: food.priorityDate, purchaseDate: food.purchaseDate, location: food.location,
     note: food.note, createdAt: food.createdAt, updatedAt: food.updatedAt,
@@ -98,7 +109,55 @@ function validateAppData(data) {
   if (UNITS.includes(settings.lastUnit)) {
     clean.settings.lastUnit = settings.lastUnit;
   }
+  clean.members = extras.members;
+  clean.servings = extras.servings;
+  clean.mealPlan = extras.mealPlan;
+  clean.shoppingChecked = extras.shoppingChecked;
+  clean.favorites = extras.favorites;
   return { ok: true, data: clean };
+}
+
+// Kiểm tra phần gia đình, thực đơn, đi chợ. Tệp của bản cũ chưa có các phần này thì dùng giá trị mặc định.
+// Trả về { ok: true, members, servings, mealPlan, shoppingChecked, favorites } hoặc { ok: false, message }.
+function validateFamilyAndMenu(data) {
+  const error = { ok: false, message: "Phần gia đình hoặc thực đơn trong tệp bị lỗi." };
+  const avoidKeys = AVOID_OPTIONS.map((option) => option.key);
+  const isText = (value) => typeof value === "string" && value.length > 0 && value.length <= 100;
+
+  const members = data.members === undefined ? [] : data.members;
+  const membersOk = Array.isArray(members) && members.every((member) =>
+    member !== null && typeof member === "object" && isText(member.id)
+    && isShortText(member.name, MEMBER_NAME_MAX_LENGTH) && member.name.trim() !== ""
+    && Array.isArray(member.avoid) && member.avoid.every((key) => avoidKeys.includes(key)));
+
+  const servings = data.servings === undefined ? 4 : data.servings;
+  const servingsOk = Number.isInteger(servings) && servings >= 1 && servings <= 12;
+
+  const mealPlan = data.mealPlan === undefined ? {} : data.mealPlan;
+  const mealPlanOk = mealPlan !== null && typeof mealPlan === "object" && !Array.isArray(mealPlan)
+    && Object.keys(mealPlan).every((date) => isValidDateString(date) && Array.isArray(mealPlan[date])
+      && mealPlan[date].every((meal) => meal !== null && typeof meal === "object" && isText(meal.id)
+        && isText(meal.recipeId) && ["man", "rau", "canh", "them"].includes(meal.slot) && typeof meal.cooked === "boolean"));
+
+  const checked = data.shoppingChecked === undefined ? {} : data.shoppingChecked;
+  const checkedOk = checked !== null && typeof checked === "object" && !Array.isArray(checked)
+    && Object.keys(checked).every((date) => isValidDateString(date) && checked[date] !== null
+      && typeof checked[date] === "object" && Object.values(checked[date]).every((value) => value === true));
+
+  const favorites = data.favorites === undefined ? [] : data.favorites;
+  const favoritesOk = Array.isArray(favorites) && favorites.every(isText);
+
+  if (!membersOk || !servingsOk || !mealPlanOk || !checkedOk || !favoritesOk) {
+    return error;
+  }
+  return {
+    ok: true,
+    members: members.map((member) => ({ id: member.id, name: member.name, avoid: member.avoid.slice() })),
+    servings: servings,
+    mealPlan: JSON.parse(JSON.stringify(mealPlan)),
+    shoppingChecked: JSON.parse(JSON.stringify(checked)),
+    favorites: favorites.slice(),
+  };
 }
 
 // Đọc chữ trong tệp sao lưu. Trả về { ok: true, data, exportedAt } hoặc { ok: false, message }.

@@ -14,6 +14,9 @@ const LOGIC_FILES = [
   "src/features/foods.js",
   "src/features/transactions.js",
   "src/features/reports.js",
+  "src/features/recipes.js",
+  "src/features/meal-plan.js",
+  "src/features/family.js",
   "src/features/backup.js",
   "src/features/sample-data.js",
 ];
@@ -36,6 +39,10 @@ function loadApp() {
     const code = fs.readFileSync(path.join(root, file), "utf8");
     vm.runInContext(code, context, { filename: file });
   }
+  // Nạp sổ món ăn từ hai tệp JSON (trên trình duyệt, page.js đọc bằng fetch)
+  context.ingredientsJson = JSON.parse(fs.readFileSync(path.join(root, "src/data/ingredients.json"), "utf8"));
+  context.recipesJson = JSON.parse(fs.readFileSync(path.join(root, "src/data/recipes.json"), "utf8"));
+  vm.runInContext("setRecipeData(ingredientsJson, recipesJson);", context);
   return {
     context: context,
     run: (code) => vm.runInContext(code, context),

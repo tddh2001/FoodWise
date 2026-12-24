@@ -6,6 +6,7 @@
 // Trả về false nếu đã chuyển đi, khi đó trang không cần vẽ gì nữa.
 function startPage(needsData) {
   loadData();
+  renderNav();
   if (needsData && isDataEmpty(appData) && storageProblem !== "read-error") {
     location.replace("start.html");
     return false;
@@ -16,6 +17,73 @@ function startPage(needsData) {
     showReadErrorDialog();
   }
   return true;
+}
+
+// ---------- Thanh điều hướng ----------
+// Điện thoại: 4 mục chính + "Thêm" ở cạnh dưới. Máy tính: mọi mục ở cột trái.
+// Mỗi trang ghi mục đang chọn trong HTML: <nav id="main-nav" data-active="menu">.
+
+const NAV_ITEMS = [
+  { key: "index", href: "index.html", label: "Tổng quan", icon: "dashboard", main: true },
+  { key: "fridge", href: "foods.html", label: "Tủ lạnh", icon: "kitchen", main: true },
+  { key: "menu", href: "menu.html", label: "Thực đơn", icon: "restaurant_menu", main: true },
+  { key: "shopping", href: "shopping.html", label: "Đi chợ", icon: "shopping_cart", main: true },
+  { key: "recipes", href: "recipes.html", label: "Món ăn", icon: "menu_book" },
+  { key: "family", href: "family.html", label: "Gia đình", icon: "group" },
+  { key: "journal", href: "journal.html", label: "Nhật ký", icon: "receipt_long" },
+  { key: "report", href: "report.html", label: "Báo cáo", icon: "bar_chart" },
+  { key: "data", href: "data.html", label: "Dữ liệu", icon: "database" },
+];
+
+function renderNav() {
+  const nav = document.getElementById("main-nav");
+  if (!nav) {
+    return;
+  }
+  const active = nav.dataset.active;
+  const activeItem = NAV_ITEMS.find((item) => item.key === active);
+  const list = el("ul");
+  for (const item of NAV_ITEMS) {
+    list.appendChild(el("li", { class: item.main ? "" : "nav-extra" },
+      el("a", { href: item.href, "aria-current": item.key === active ? "page" : null },
+        icon(item.icon), el("span", { text: item.label }))));
+  }
+  // Mục "Thêm" chỉ có trên điện thoại; đang ở một mục phụ thì "Thêm" được tô đậm
+  const moreIsActive = active === "more" || (activeItem && !activeItem.main);
+  list.appendChild(el("li", { class: "nav-more" },
+    el("a", { href: "more.html", "aria-current": moreIsActive ? "page" : null },
+      icon("more_horiz"), el("span", { text: "Thêm" }))));
+  clearElement(nav);
+  nav.append(
+    el("div", { class: "nav-logo" },
+      el("a", { href: "index.html", class: "logo", "aria-label": "FoodWise, về Tổng quan" }, icon("nutrition"), el("span", { text: "FoodWise" }))),
+    list,
+  );
+}
+
+// ---------- Sổ món ăn ----------
+
+// Đọc hai tệp JSON món ăn và nguyên liệu. Trả về Promise: true nếu đọc được.
+// Trình duyệt chỉ đọc được tệp JSON khi app chạy qua địa chỉ web (Vercel hoặc server trên máy),
+// không đọc được khi mở file HTML bằng cách nhấp đúp.
+function loadRecipeBook() {
+  const readJson = (url) => fetch(url).then((response) => {
+    if (!response.ok) {
+      throw new Error(url);
+    }
+    return response.json();
+  });
+  return Promise.all([readJson("data/ingredients.json"), readJson("data/recipes.json")])
+    .then((results) => {
+      setRecipeData(results[0], results[1]);
+      return true;
+    })
+    .catch(() => false);
+}
+
+// Lời báo khi không đọc được sổ món ăn
+function recipeLoadError() {
+  return emptyState("Không tải được danh sách món ăn. Hãy mở FoodWise qua địa chỉ web (ví dụ https://foodwise-gray.vercel.app), không mở bằng cách nhấp đúp file.");
 }
 
 // Lấy một giá trị trên địa chỉ trang, ví dụ "food-detail.html?id=abc" → getQueryParam("id") = "abc"

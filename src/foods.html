@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- SCR-003 — Thực phẩm (FR-01, FR-11, FR-12, FR-13): danh sách món còn hàng. -->
+<!-- SCR-003 — Tủ lạnh (FR-01, FR-11, FR-12, FR-13): đồ ăn còn trong tủ lạnh. -->
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thực phẩm · FoodWise</title>
+  <title>Tủ lạnh · FoodWise</title>
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/main.css">
   <link rel="stylesheet" href="styles/animations.css">
@@ -16,26 +16,22 @@
     <a href="food-form.html?mode=add" class="button button-primary">+ Thêm</a>
   </header>
 
-  <!-- Điều hướng chính: thanh dưới trên điện thoại, cột trái trên máy tính -->
-  <nav class="main-nav" aria-label="Điều hướng chính">
-    <div class="nav-logo">
-      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    </div>
-    <ul>
-      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
-      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
-      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
-      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
-      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
-    </ul>
-  </nav>
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="fridge"></nav>
 
   <main id="app" class="app-main">
     <div class="page">
       <div class="page-header">
-        <h1>Thực phẩm</h1>
-        <a href="food-form.html?mode=add" class="button button-primary desktop-only">+ Thêm</a>
+        <h1>Tủ lạnh</h1>
+        <a href="food-form.html?mode=add" class="button button-primary desktop-only">+ Cất vào tủ</a>
       </div>
+
+      <!-- Gợi ý món nấu được từ đồ trong tủ (hiện khi đọc được sổ món ăn) -->
+      <a href="recipes.html?goi-y=1" class="card suggest-card" id="suggest-card" hidden>
+        <span data-icon="lightbulb"></span>
+        <span class="page-title"><strong>Nấu gì từ tủ lạnh?</strong><span class="muted" id="suggest-text"></span></span>
+        <span data-icon="chevron_right"></span>
+      </a>
 
       <!-- Tìm, lọc, sắp xếp. Điện thoại: ô tìm một hàng, rồi "Lọc" + "Sắp xếp". Máy tính: tất cả một hàng. -->
       <div class="filter-bar" id="filter-bar">
@@ -43,7 +39,7 @@
           <label for="search-input">Tìm theo tên</label>
           <div class="search-box">
             <span data-icon="search"></span>
-            <input type="search" id="search-input" class="input" autocomplete="off" placeholder="Nhập tên thực phẩm">
+            <input type="search" id="search-input" class="input" autocomplete="off" placeholder="Nhập tên món trong tủ">
           </div>
         </div>
         <button type="button" class="button mobile-only" id="filter-button" aria-expanded="false" aria-controls="filter-panel">
@@ -63,8 +59,8 @@
             <select id="group-select" class="input"><option value="">Nhóm: Tất cả</option></select>
           </div>
           <div class="field">
-            <label for="location-select">Vị trí</label>
-            <select id="location-select" class="input"><option value="">Vị trí: Tất cả</option></select>
+            <label for="location-select">Ngăn</label>
+            <select id="location-select" class="input"><option value="">Ngăn: Tất cả</option></select>
           </div>
         </div>
       </div>
@@ -90,6 +86,9 @@
   <script src="features/foods.js"></script>
   <script src="features/transactions.js"></script>
   <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -98,7 +97,7 @@
   <script src="components/page.js"></script>
   <script src="components/actions.js"></script>
 
-  <!-- Code riêng của trang Thực phẩm -->
+  <!-- Code riêng của trang Tủ lạnh -->
   <script>
     const searchInput = document.getElementById("search-input");
     const groupSelect = document.getElementById("group-select");
@@ -163,7 +162,7 @@
       const area = document.getElementById("result-area");
       clearElement(area);
       const shown = filterAndSortFoods(getFoodsInStock(appData), today);
-      document.getElementById("result-count").textContent = shown.length + " món còn hàng";
+      document.getElementById("result-count").textContent = shown.length + " món trong tủ";
 
       if (shown.length === 0) {
         const clearButton = button("Xóa bộ lọc", "close", { class: "button" });
@@ -178,16 +177,50 @@
         return;
       }
 
-      // Hàng tiêu đề chỉ hiện trên máy tính
+      // Sắp theo ngày ưu tiên thì tách hai phần như trên tủ lạnh thật: "Nên dùng sớm" và "Còn lại"
+      if (sortSelect.value === "priority") {
+        const urgent = shown.filter((food) => isAlertStatus(getStatusKey(getDaysLeft(food, today))));
+        const rest = shown.filter((food) => !urgent.includes(food));
+        if (urgent.length > 0) {
+          area.append(el("h2", { class: "day-heading", text: "Nên dùng sớm · " + urgent.length }), foodTable(urgent, today));
+        }
+        if (rest.length > 0) {
+          area.append(el("h2", { class: "day-heading", text: "Còn lại · " + rest.length }), foodTable(rest, today));
+        }
+      } else {
+        area.appendChild(foodTable(shown, today));
+      }
+    }
+
+    // Bảng các món; hàng tiêu đề chỉ hiện trên máy tính
+    function foodTable(foods, today) {
       const list = el("ul", { class: "food-table" },
         el("li", { class: "food-table-head", "aria-hidden": "true" },
           el("span", { text: "Tên" }), el("span", { text: "Trạng thái" }), el("span", { text: "Số lượng" }),
-          el("span", { text: "Nhóm" }), el("span", { text: "Vị trí" }), el("span", { text: "Thao tác" })),
+          el("span", { text: "Nhóm" }), el("span", { text: "Ngăn" }), el("span", { text: "Thao tác" })),
       );
-      for (const food of shown) {
+      for (const food of foods) {
         list.appendChild(foodRow(food, today));
       }
-      area.appendChild(list);
+      return list;
+    }
+
+    // Thẻ "Nấu gì từ tủ lạnh?": đếm số món nấu được từ đồ đang có
+    function showSuggestCard() {
+      loadRecipeBook().then((loaded) => {
+        if (!loaded) {
+          return;
+        }
+        const suggestions = suggestRecipes(appData, todayString());
+        const ready = suggestions.filter((item) => item.check.missing.length === 0).length;
+        if (suggestions.length === 0) {
+          return;
+        }
+        document.getElementById("suggest-text").textContent = ready > 0
+          ? ready + " món nấu được ngay, " + (suggestions.length - ready) + " món chỉ thiếu ít nguyên liệu"
+          : suggestions.length + " món dùng được đồ trong tủ";
+        document.getElementById("suggest-card").hidden = false;
+      });
     }
 
     // Bắt đầu trang
@@ -200,9 +233,9 @@
       if (getFoodsInStock(appData).length === 0) {
         // Không còn món nào: ẩn bộ lọc, hiện lời nhắn
         document.getElementById("filter-bar").hidden = true;
-        const message = outCount > 0 ? "Tất cả thực phẩm đã dùng hết." : "Chưa có thực phẩm nào.";
+        const message = outCount > 0 ? "Tủ lạnh đã dùng hết." : "Tủ lạnh chưa có món nào.";
         document.getElementById("result-area").appendChild(
-          emptyState(message, linkButton("Thêm thực phẩm", "add", "food-form.html?mode=add", "button button-primary")));
+          emptyState(message, linkButton("Cất vào tủ", "add", "food-form.html?mode=add", "button button-primary")));
       } else {
         fillFilterOptions();
         searchInput.addEventListener("input", renderList);
@@ -215,6 +248,7 @@
           filterPanel.classList.toggle("mobile-hidden", isOpen);
         });
         renderList();
+        showSuggestCard();
       }
     }
   </script>

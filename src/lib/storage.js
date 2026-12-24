@@ -18,6 +18,16 @@ function createEmptyData() {
     counters: { foodsAdded: 0, alertViews: 0, usedCount: 0, discardedCount: 0 },
     // Nhóm và đơn vị chọn lần trước, để điền sẵn khi thêm món mới (NFR-07)
     settings: { lastGroup: "Khác", lastUnit: "cái" },
+    // Thành viên gia đình: { id, name, avoid: [nhãn khẩu vị / dị ứng] }
+    members: [],
+    // Số người ăn, dùng để tính lượng nguyên liệu
+    servings: 4,
+    // Thực đơn theo ngày: { "YYYY-MM-DD": [ { id, recipeId, slot, cooked } ] }
+    mealPlan: {},
+    // Đồ đã mua trong danh sách đi chợ: { ngày đầu tuần: { mã dòng: true } }
+    shoppingChecked: {},
+    // Mã các món ăn cả nhà thích
+    favorites: [],
   };
 }
 

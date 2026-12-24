@@ -2,24 +2,25 @@
 // Ngày được tính lệch so với hôm nay, để lúc nào nạp cũng có đủ các trạng thái.
 
 // [tên, nhóm, số lượng, đơn vị, hạn: số ngày so với hôm nay (null = không nhập), vị trí]
+// Tất cả đều là đồ để trong tủ lạnh; tên khớp với nguyên liệu để có gợi ý món
 const SAMPLE_FOODS = [
-  ["Sữa tươi", "Sữa & chế phẩm", 2, "hộp", 0, "Tủ lạnh"],
-  ["Rau cải", "Rau củ", 1, "bó", -1, "Tủ lạnh"],
+  ["Sữa tươi", "Sữa & chế phẩm", 2, "hộp", 0, "Ngăn mát"],
+  ["Cà chua", "Rau củ", 0.5, "kg", -1, "Ngăn mát"],
   ["Thịt bò", "Thịt", 0.5, "kg", 1, "Ngăn đông"],
-  ["Trứng gà", "Trứng", 6, "quả", 4, "Kệ bếp"],
-  ["Táo", "Trái cây", 1.2, "kg", 9, "Tủ lạnh"],
-  ["Gạo", "Ngũ cốc & tinh bột", 5, "kg", null, "Kệ bếp"],
-  ["Nước mắm", "Gia vị", 0.5, "lít", 120, "Kệ bếp"],
+  ["Trứng gà", "Trứng", 6, "quả", 4, "Cửa tủ"],
+  ["Táo", "Trái cây", 1.2, "kg", 9, "Ngăn mát"],
+  ["Thịt heo xay", "Thịt", 0.3, "kg", null, "Ngăn đông"],
+  ["Hành lá", "Rau củ", 1, "bó", 6, "Ngăn mát"],
 ];
 
 // [vị trí món trong SAMPLE_FOODS, loại, số lượng, đơn vị, số ngày trước hôm nay, lý do]
 const SAMPLE_TRANSACTIONS = [
   [3, "used", 4, "quả", 2, ""],
   [4, "used", 300, "g", 5, ""],
-  [1, "discarded", 1, "bó", 3, "spoiled"],
+  [1, "discarded", 0.2, "kg", 3, "spoiled"],
   [0, "used", 1, "hộp", 9, ""],
   [2, "discarded", 200, "g", 12, "too-much"],
-  [5, "used", 1, "kg", 16, ""],
+  [5, "used", 0.2, "kg", 16, ""],
   [4, "discarded", 0.3, "kg", 20, "expired"],
 ];
 

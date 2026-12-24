@@ -19,19 +19,8 @@
     <span class="header-title page-heading-text">Thêm thực phẩm</span>
   </header>
 
-  <!-- Điều hướng chính: trên điện thoại được ẩn ở trang biểu mẫu -->
-  <nav class="main-nav" aria-label="Điều hướng chính">
-    <div class="nav-logo">
-      <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    </div>
-    <ul>
-      <li><a href="index.html"><span data-icon="dashboard"></span><span>Tổng quan</span></a></li>
-      <li><a href="foods.html" aria-current="page"><span data-icon="kitchen"></span><span>Thực phẩm</span></a></li>
-      <li><a href="journal.html"><span data-icon="menu_book"></span><span>Nhật ký</span></a></li>
-      <li><a href="report.html"><span data-icon="bar_chart"></span><span>Báo cáo</span></a></li>
-      <li><a href="data.html"><span data-icon="database"></span><span>Dữ liệu</span></a></li>
-    </ul>
-  </nav>
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="fridge"></nav>
 
   <main id="app" class="app-main">
     <div class="page">
@@ -81,7 +70,7 @@
 
         <!-- Các trường tùy chọn, gom lại cho biểu mẫu ngắn (NFR-07) -->
         <details class="more" id="more-details">
-          <summary><span>Thêm thông tin: ngày mua, vị trí, ghi chú</span><span data-icon="expand_more"></span></summary>
+          <summary><span>Thêm thông tin: ngày mua, ngăn, ghi chú</span><span data-icon="expand_more"></span></summary>
           <div class="details-body">
             <div class="field" data-field="purchaseDate">
               <label for="purchase-input">Ngày mua (không bắt buộc)</label>
@@ -89,7 +78,7 @@
               <p class="field-error" id="purchase-error"></p>
             </div>
             <div class="field" data-field="location">
-              <label for="location-select">Vị trí lưu trữ (không bắt buộc)</label>
+              <label for="location-select">Ngăn trong tủ (không bắt buộc)</label>
               <select id="location-select" class="input" aria-describedby="location-error"><option value="">Chưa chọn</option></select>
               <p class="field-error" id="location-error"></p>
             </div>
@@ -124,6 +113,9 @@
   <script src="features/foods.js"></script>
   <script src="features/transactions.js"></script>
   <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -180,6 +172,17 @@
         // Thêm mới: nhóm và đơn vị lấy theo lần trước (NFR-07)
         groupSelect.value = appData.settings.lastGroup;
         unitSelect.value = appData.settings.lastUnit;
+        // Mở từ danh sách đi chợ ("Cất vào tủ") thì điền sẵn tên, nhóm, số lượng, đơn vị
+        if (getQueryParam("name")) {
+          nameInput.value = getQueryParam("name");
+          if (FOOD_GROUPS.includes(getQueryParam("group"))) {
+            groupSelect.value = getQueryParam("group");
+          }
+          if (UNITS.includes(getQueryParam("unit"))) {
+            unitSelect.value = getQueryParam("unit");
+          }
+          quantityInput.value = getQueryParam("quantity");
+        }
       }
       // Có thông tin tùy chọn thì mở sẵn phần "Thêm thông tin"
       if (purchaseInput.value || locationSelect.value || noteInput.value) {

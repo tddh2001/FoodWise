@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<!-- Chi tiết một món: nguyên liệu (tính theo số người ăn), cách làm, thêm vào thực đơn, đã nấu.
+     Địa chỉ: recipe.html?id=<mã món> -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Món ăn · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="recipes.html" class="header-back plain back-link"><span data-icon="arrow_back"></span><span>Món ăn</span></a>
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="recipes"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page" id="recipe-page">
+      <a href="recipes.html" class="button button-link desktop-only back-link"><span data-icon="arrow_back"></span><span>Quay lại</span></a>
+
+      <section class="card" id="summary-card">
+        <h1 class="detail-name" id="recipe-name">Món ăn</h1>
+        <div class="tag-row" id="recipe-tags"></div>
+        <div id="conflict-area"></div>
+        <div class="button-row">
+          <button type="button" class="button" id="favorite-button"></button>
+        </div>
+      </section>
+
+      <div class="two-columns" id="recipe-columns">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Nguyên liệu</h2>
+            <!-- Số người chỉ đổi cho lần xem này; số người mặc định đặt ở trang Gia đình -->
+            <div class="stepper" aria-label="Số người ăn">
+              <button type="button" class="button" id="minus-button" aria-label="Bớt 1 người"><span data-icon="remove"></span></button>
+              <span class="stepper-value" id="servings-text" aria-live="polite"></span>
+              <button type="button" class="button" id="plus-button" aria-label="Thêm 1 người"><span data-icon="add"></span></button>
+            </div>
+          </div>
+          <ul class="divided-list" id="ingredient-list"></ul>
+          <p class="meta">Gia vị (nước mắm, muối, đường, tỏi, hành tím…) coi như nhà đã có.</p>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Cách làm</h2>
+          <ol class="step-list" id="step-list"></ol>
+        </section>
+      </div>
+
+      <div class="button-pair">
+        <button type="button" class="button button-primary" id="add-to-menu-button"><span data-icon="restaurant_menu"></span><span>Thêm vào thực đơn</span></button>
+        <button type="button" class="button" id="cook-button"><span data-icon="skillet"></span><span>Đã nấu món này</span></button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Chi tiết món -->
+  <script>
+    let servings = 4; // Số người đang xem trên trang này
+
+    // Nguyên liệu: lượng theo số người, có sẵn trong tủ hay cần mua
+    function renderIngredients(recipe) {
+      document.getElementById("servings-text").textContent = servings + " người";
+      const stock = getStockByIngredient(appData, todayString());
+      const check = checkRecipe(recipe, stock, servings);
+      const list = document.getElementById("ingredient-list");
+      clearElement(list);
+      for (const item of check.items) {
+        let status;
+        if (item.pantry) {
+          status = el("span", { class: "tag", text: "Gia vị" });
+        } else if (item.have && item.enough) {
+          status = el("span", { class: "tag ok" }, icon("check_circle"), "Có trong tủ");
+        } else if (item.have) {
+          status = el("span", { class: "tag urgent", text: "Trong tủ còn ít" });
+        } else {
+          status = el("span", { class: "tag", text: "Cần mua" });
+        }
+        list.appendChild(el("li", { class: "ingredient-row" },
+          el("span", {}, el("strong", { text: item.ingredient.name }), " · " + formatAmount(item.amount, item.unit)),
+          status,
+        ));
+      }
+    }
+
+    // Nút "Cả nhà thích"
+    function renderFavorite(recipe) {
+      const favoriteButton = document.getElementById("favorite-button");
+      clearElement(favoriteButton);
+      const liked = isFavorite(appData, recipe.id);
+      favoriteButton.setAttribute("aria-pressed", String(liked));
+      favoriteButton.append(icon(liked ? "favorite_filled" : "favorite"), el("span", { text: liked ? "Cả nhà thích" : "Đánh dấu cả nhà thích" }));
+    }
+
+    // Hộp thoại chọn ngày để thêm món vào thực đơn (14 ngày tới)
+    function chooseDayForMenu(recipe) {
+      const today = todayString();
+      const select = el("select", { class: "input", "aria-label": "Chọn ngày" });
+      for (let i = 0; i < 14; i = i + 1) {
+        const date = addDays(today, i);
+        const label = (i === 0 ? "Hôm nay, " : i === 1 ? "Ngày mai, " : shortDayName(date) + ", ") + formatDate(date);
+        select.appendChild(el("option", { value: date, text: label }));
+      }
+      showDialog({
+        title: "Thêm " + recipe.name + " vào thực đơn",
+        iconName: "restaurant_menu",
+        content: ["Chọn ngày. Ngày đó chưa có món cùng loại thì món này điền vào chỗ trống, nếu không sẽ là món thêm.", select],
+        buttons: [
+          { text: "Hủy" },
+          {
+            text: "Thêm vào thực đơn",
+            kind: "primary",
+            onClick: () => {
+              const date = select.value;
+              if (!commitChange(() => addMealToDay(appData, date, recipe.id))) {
+                showSaveErrorDialog();
+                return;
+              }
+              goToPage("menu.html?ngay=" + date, "Đã thêm " + recipe.name + " vào thực đơn " + formatDate(date) + ".");
+            },
+          },
+        ],
+      });
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      const backUrl = getReturnUrl("recipes.html");
+      for (const link of document.querySelectorAll(".back-link")) {
+        link.href = backUrl.startsWith("recipe.html") ? "recipes.html" : backUrl;
+      }
+      loadRecipeBook().then((loaded) => {
+        const page = document.getElementById("recipe-page");
+        if (!loaded) {
+          page.replaceChildren(recipeLoadError());
+          return;
+        }
+        const recipe = findRecipe(getQueryParam("id"));
+        if (!recipe) {
+          page.replaceChildren(el("h1", { text: "Không tìm thấy món này" }),
+            linkButton("Về danh sách món ăn", "menu_book", "recipes.html", "button"));
+          return;
+        }
+        servings = appData.servings;
+        document.title = recipe.name + " · FoodWise";
+        document.getElementById("recipe-name").textContent = recipe.name;
+        document.getElementById("recipe-tags").append(
+          el("span", { class: "tag", text: RECIPE_TYPES[recipe.type] }),
+          el("span", { class: "tag" }, icon("timer"), recipe.minutes + " phút"),
+          el("span", { class: "tag", text: "Độ khó: " + recipe.difficulty }),
+        );
+        const conflicts = getRecipeConflicts(recipe, appData.members);
+        if (conflicts.length > 0) {
+          document.getElementById("conflict-area").appendChild(
+            el("p", { class: "warn-note" }, icon("warning"), el("span", { text: "Lưu ý, không hợp: " + conflictText(conflicts) })));
+        }
+        const steps = document.getElementById("step-list");
+        for (const step of recipe.steps) {
+          steps.appendChild(el("li", { text: step }));
+        }
+        renderFavorite(recipe);
+        renderIngredients(recipe);
+
+        document.getElementById("minus-button").addEventListener("click", () => {
+          servings = Math.max(MIN_SERVINGS, servings - 1);
+          renderIngredients(recipe);
+        });
+        document.getElementById("plus-button").addEventListener("click", () => {
+          servings = Math.min(MAX_SERVINGS, servings + 1);
+          renderIngredients(recipe);
+        });
+        document.getElementById("favorite-button").addEventListener("click", () => {
+          if (commitChange(() => toggleFavorite(appData, recipe.id))) {
+            renderFavorite(recipe);
+            showToast(isFavorite(appData, recipe.id) ? "Đã đánh dấu cả nhà thích." : "Đã bỏ đánh dấu cả nhà thích.");
+          } else {
+            showSaveErrorDialog();
+          }
+        });
+        document.getElementById("add-to-menu-button").addEventListener("click", () => chooseDayForMenu(recipe));
+        document.getElementById("cook-button").addEventListener("click", () => confirmCook(recipe, null, location.href));
+      });
+    }
+  </script>
+</body>
+</html>

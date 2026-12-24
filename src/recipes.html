@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!-- Sổ công thức: 50 món gia đình. recipes.html?goi-y=1 mở sẵn chế độ "Nấu được từ tủ lạnh". -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Món ăn · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
+    <a href="menu.html" class="button button-primary">Thực đơn</a>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="recipes"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page">
+      <div class="page-title">
+        <h1>Món ăn</h1>
+        <p class="muted" id="book-count"></p>
+      </div>
+
+      <div class="section" id="filters">
+        <div class="field">
+          <label for="search-input">Tìm món hoặc nguyên liệu</label>
+          <div class="search-box">
+            <span data-icon="search"></span>
+            <input type="search" id="search-input" class="input" autocomplete="off" placeholder="Ví dụ: trứng, canh chua">
+          </div>
+        </div>
+        <!-- Loại món -->
+        <div class="chip-list" role="radiogroup" aria-label="Loại món">
+          <label class="chip"><input type="radio" name="type" value="" checked>Tất cả</label>
+          <label class="chip"><input type="radio" name="type" value="man">Món mặn</label>
+          <label class="chip"><input type="radio" name="type" value="rau">Món rau</label>
+          <label class="chip"><input type="radio" name="type" value="canh">Món canh</label>
+        </div>
+        <!-- Lọc thêm, bật/tắt từng cái -->
+        <div class="chip-list" aria-label="Lọc thêm">
+          <label class="chip"><input type="checkbox" id="suggest-filter">Nấu được từ tủ lạnh</label>
+          <label class="chip"><input type="checkbox" id="favorite-filter">Cả nhà thích</label>
+          <label class="chip"><input type="checkbox" id="family-filter">Hợp khẩu vị cả nhà</label>
+        </div>
+      </div>
+
+      <p class="muted" id="result-count" aria-live="polite"></p>
+      <ul class="recipe-grid" id="recipe-list"></ul>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Món ăn -->
+  <script>
+    const searchInput = document.getElementById("search-input");
+    const suggestFilter = document.getElementById("suggest-filter");
+    const favoriteFilter = document.getElementById("favorite-filter");
+    const familyFilter = document.getElementById("family-filter");
+
+    // Lấy danh sách món theo các bộ lọc đang chọn
+    function getShownRecipes(today) {
+      const type = document.querySelector("input[name=type]:checked").value;
+      // "Nấu được từ tủ lạnh": dùng thứ tự gợi ý (món dùng đồ sắp hết hạn, thiếu ít nguyên liệu đứng trước)
+      let list = suggestFilter.checked
+        ? suggestRecipes(appData, today).map((item) => item.recipe)
+        : recipeBook.recipes.slice().sort((a, b) => a.name.localeCompare(b.name, "vi"));
+      list = list.filter((recipe) =>
+        (type === "" || recipe.type === type)
+        && recipeMatchesSearch(recipe, searchInput.value)
+        && (!favoriteFilter.checked || isFavorite(appData, recipe.id))
+        && (!familyFilter.checked || getRecipeConflicts(recipe, appData.members).length === 0));
+      return list;
+    }
+
+    function renderRecipes() {
+      const today = todayString();
+      const stock = getStockByIngredient(appData, today);
+      const list = document.getElementById("recipe-list");
+      clearElement(list);
+      const shown = getShownRecipes(today);
+      document.getElementById("result-count").textContent = shown.length + " món";
+      if (shown.length === 0) {
+        list.appendChild(el("li", {}, emptyState(suggestFilter.checked
+          ? "Chưa có món nào dùng được đồ trong tủ lạnh. Thử bỏ bớt bộ lọc."
+          : "Không tìm thấy món phù hợp.")));
+        return;
+      }
+      for (const recipe of shown) {
+        list.appendChild(recipeCard(recipe, stock));
+      }
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      rememberThisPage();
+      suggestFilter.checked = getQueryParam("goi-y") === "1";
+      loadRecipeBook().then((loaded) => {
+        if (!loaded) {
+          document.getElementById("filters").hidden = true;
+          document.getElementById("recipe-list").replaceWith(recipeLoadError());
+          return;
+        }
+        document.getElementById("book-count").textContent =
+          recipeBook.recipes.length + " món · " + appData.favorites.length + " món cả nhà thích · tính cho " + appData.servings + " người";
+        searchInput.addEventListener("input", renderRecipes);
+        for (const input of document.querySelectorAll("#filters input[type=radio], #filters input[type=checkbox]")) {
+          input.addEventListener("change", renderRecipes);
+        }
+        renderRecipes();
+      });
+    }
+  </script>
+</body>
+</html>
