@@ -70,6 +70,7 @@
   <script src="features/recipes.js"></script>
   <script src="features/meal-plan.js"></script>
   <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -110,19 +111,34 @@
 
     // Chi tiết số lượng, tách theo từng đơn vị (BR-05)
     function quantityDetails(transactions) {
+      // Một phần (Đã bỏ hoặc Đã dùng): mỗi món một dòng "Tên món · số lượng", cuối cùng là dòng cộng theo đơn vị
       const part = (type) => {
+        const foods = sumQuantitiesByFood(transactions, type);
         const totals = sumQuantitiesByUnit(transactions, type);
+        if (foods.length === 0) {
+          return el("div", { class: "section" }, el("h3", {}, transactionLabel(type)), el("p", { class: "muted", text: "Không có" }));
+        }
         return el("div", { class: "section" },
           el("h3", {}, transactionLabel(type)),
-          totals.length
-            ? el("ul", { class: "divided-list" }, totals.map((text) => el("li", { text: text })))
-            : el("p", { class: "muted", text: "Không có" }),
+          el("div", { class: "table-scroll" },
+            el("table", { class: "data-table" },
+              el("thead", {}, el("tr", {},
+                el("th", { scope: "col", text: "Món" }),
+                el("th", { scope: "col", text: "Số lượng" }))),
+              el("tbody", {}, foods.map((food) => el("tr", {},
+                el("th", { scope: "row", text: food.name }),
+                el("td", { text: food.parts.join(" · ") })))),
+              el("tfoot", {}, el("tr", {},
+                el("th", { scope: "row", text: "Cộng theo đơn vị" }),
+                el("td", {}, el("strong", { text: totals.join(" · ") })))),
+            ),
+          ),
         );
       };
       return el("section", { class: "card" },
-        el("h2", { class: "card-title", text: "Chi tiết số lượng (theo đơn vị)" }),
+        el("h2", { class: "card-title", text: "Chi tiết số lượng theo từng món" }),
         el("div", { class: "report-grid" }, part("discarded"), part("used")),
-        el("p", { class: "muted", text: "Không cộng các đơn vị khác nhau. g và kg được cộng với nhau, ml và lít được cộng với nhau." }),
+        el("p", { class: "muted", text: "Tên món là tên lúc ghi nhận. Không cộng các đơn vị khác nhau: g và kg được cộng với nhau, ml và lít được cộng với nhau; quả, hộp, bó… để riêng." }),
       );
     }
 

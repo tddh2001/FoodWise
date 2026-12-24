@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!-- Thêm / sửa món nhà mình vào sổ công thức.
+     Địa chỉ: recipe-form.html (thêm) hoặc recipe-form.html?id=<mã món tự thêm> (sửa) -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thêm món ăn · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-form">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại): "Hủy" bên trái, tiêu đề ở giữa -->
+  <header class="mobile-header form-header">
+    <a href="recipes.html" class="header-back cancel-link">Hủy</a>
+    <span class="header-title page-heading-text">Thêm món ăn</span>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="recipes"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page" id="form-page">
+      <form class="card form form-card" id="recipe-form" novalidate>
+        <!-- Trên điện thoại tiêu đề đã nằm ở thanh trên cùng -->
+        <h1 class="card-title mobile-visually-hidden page-heading-text">Thêm món ăn</h1>
+
+        <div class="field" data-field="name">
+          <label for="name-input">Tên món (bắt buộc)</label>
+          <input type="text" id="name-input" class="input" maxlength="60" autocomplete="off"
+            placeholder="Ví dụ: Trứng chiên lá lốt" aria-describedby="name-error">
+          <p class="field-error" id="name-error"></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field" data-field="type">
+            <label for="type-select">Loại món</label>
+            <select id="type-select" class="input" aria-describedby="type-error">
+              <option value="man">Món mặn</option>
+              <option value="rau">Món rau</option>
+              <option value="canh">Món canh</option>
+            </select>
+            <p class="field-error" id="type-error"></p>
+          </div>
+          <div class="field" data-field="difficulty">
+            <label for="difficulty-select">Độ khó</label>
+            <select id="difficulty-select" class="input" aria-describedby="difficulty-error">
+              <option value="Dễ">Dễ</option>
+              <option value="Vừa">Vừa</option>
+              <option value="Khó">Khó</option>
+            </select>
+            <p class="field-error" id="difficulty-error"></p>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field" data-field="servings">
+            <label for="servings-input">Cho mấy người</label>
+            <input type="text" id="servings-input" class="input" inputmode="numeric" value="4" aria-describedby="servings-error">
+            <p class="field-error" id="servings-error"></p>
+          </div>
+          <div class="field" data-field="minutes">
+            <label for="minutes-input">Thời gian (phút)</label>
+            <input type="text" id="minutes-input" class="input" inputmode="numeric" value="30" aria-describedby="minutes-error">
+            <p class="field-error" id="minutes-error"></p>
+          </div>
+        </div>
+
+        <!-- Nguyên liệu: mỗi dòng một nguyên liệu -->
+        <fieldset class="field" data-field="ingredients" aria-describedby="ingredients-hint ingredients-error">
+          <legend>Nguyên liệu (bắt buộc)</legend>
+          <p class="field-hint" id="ingredients-hint">Chọn trong danh sách để app khớp được với đồ trong tủ lạnh. Không có thì chọn "Nguyên liệu khác" rồi gõ tên.</p>
+          <ul class="divided-list" id="ingredient-rows"></ul>
+          <p class="field-error" id="ingredients-error"></p>
+          <button type="button" class="button" id="add-row-button"><span data-icon="add"></span><span>Thêm nguyên liệu</span></button>
+        </fieldset>
+
+        <div class="field" data-field="steps">
+          <label for="steps-input">Cách làm (bắt buộc)</label>
+          <textarea id="steps-input" class="input" rows="6" aria-describedby="steps-hint steps-error"
+            placeholder="Mỗi dòng là một bước, ví dụ:&#10;Rửa sạch lá lốt, thái nhỏ.&#10;Đánh trứng với lá lốt rồi chiên vàng."></textarea>
+          <p class="field-hint" id="steps-hint">Mỗi dòng là một bước.</p>
+          <p class="field-error" id="steps-error"></p>
+        </div>
+
+        <!-- Để tránh món cho người dị ứng / không ăn -->
+        <fieldset class="field">
+          <legend>Món này có (không bắt buộc)</legend>
+          <p class="field-hint">Tick để thực đơn tránh món này cho người dị ứng hoặc không ăn. Nguyên liệu chọn trong danh sách đã được app tự biết.</p>
+          <div class="checkbox-grid" id="tag-options"></div>
+        </fieldset>
+
+        <!-- Điện thoại: nút Lưu dính ở cạnh dưới, "Hủy" ở thanh trên. Máy tính: hai nút cuối thẻ. -->
+        <div class="form-actions">
+          <a href="recipes.html" class="button cancel-button cancel-link">Hủy</a>
+          <button type="submit" class="button button-primary">Lưu món</button>
+        </div>
+      </form>
+      <div class="bottom-actions" id="delete-area" hidden>
+        <button type="button" class="button button-text danger" id="delete-button">Xóa món này</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+  <script src="components/ingredient-rows.js"></script>
+
+  <!-- Code riêng của trang Thêm / Sửa món ăn -->
+  <script>
+    const form = document.getElementById("recipe-form");
+    const rowList = document.getElementById("ingredient-rows");
+    // Ô tick "Món này có"
+    function renderTagOptions(checkedKeys) {
+      for (const option of AVOID_OPTIONS) {
+        const box = el("input", { type: "checkbox", name: "tag", value: option.key, checked: checkedKeys.includes(option.key) });
+        const label = option.key === "cay" ? "Cay, có ớt" : option.label;
+        document.getElementById("tag-options").appendChild(el("label", { class: "choice" }, box, label));
+      }
+    }
+
+    function readValues() {
+      return {
+        name: document.getElementById("name-input").value,
+        type: document.getElementById("type-select").value,
+        servingsText: document.getElementById("servings-input").value.trim(),
+        minutesText: document.getElementById("minutes-input").value.trim(),
+        difficulty: document.getElementById("difficulty-select").value,
+        tags: [...form.querySelectorAll("input[name=tag]:checked")].map((box) => box.value),
+        rows: readIngredientRows(rowList),
+        stepsText: document.getElementById("steps-input").value,
+      };
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      const returnUrl = getReturnUrl("recipes.html");
+      loadRecipeBook().then((loaded) => {
+        if (!loaded) {
+          document.getElementById("form-page").replaceChildren(recipeLoadError());
+          return;
+        }
+        const recipeId = getQueryParam("id");
+        const recipe = recipeId ? findRecipe(recipeId) : null;
+        if (recipeId && (!recipe || !isCustomRecipe(recipeId))) {
+          document.getElementById("form-page").replaceChildren(
+            emptyState("Chỉ sửa được món nhà mình tự thêm.", linkButton("Về danh sách món ăn", "menu_book", "recipes.html", "button")));
+          return;
+        }
+        const title = recipe ? "Sửa món ăn" : "Thêm món ăn";
+        document.title = title + " · FoodWise";
+        for (const heading of document.querySelectorAll(".page-heading-text")) {
+          heading.textContent = title;
+        }
+        const cancelUrl = recipe ? recipeDetailUrl(recipe.id) : returnUrl;
+        for (const link of document.querySelectorAll(".cancel-link")) {
+          link.href = cancelUrl;
+        }
+
+        if (recipe) {
+          document.getElementById("name-input").value = recipe.name;
+          document.getElementById("type-select").value = recipe.type;
+          document.getElementById("difficulty-select").value = recipe.difficulty;
+          document.getElementById("servings-input").value = String(recipe.servings);
+          document.getElementById("minutes-input").value = String(recipe.minutes);
+          document.getElementById("steps-input").value = recipe.steps.join("\n");
+          recipe.ingredients.forEach((line) => addIngredientRow(rowList, line));
+        } else {
+          addIngredientRow(rowList, null);
+          addIngredientRow(rowList, null);
+        }
+        renderTagOptions(recipe ? recipe.tags : []);
+        document.getElementById("add-row-button").addEventListener("click", () => {
+          addIngredientRow(rowList, null).controls.select.focus();
+        });
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const values = readValues();
+          if (showFormErrors(form, validateRecipeForm(values))) {
+            return;
+          }
+          let saved = null;
+          if (!commitChange(() => { saved = saveCustomRecipe(appData, recipe ? recipe.id : null, values); })) {
+            mergeCustomRecipes(appData); // Dữ liệu đã trả về như cũ, dựng lại sổ món theo dữ liệu cũ
+            showSaveErrorDialog();
+            return;
+          }
+          goToPage(recipeDetailUrl(saved.id), (recipe ? "Đã lưu món " : "Đã thêm món ") + saved.name + ".");
+        });
+
+        if (recipe) {
+          document.getElementById("delete-area").hidden = false;
+          document.getElementById("delete-button").addEventListener("click", () => {
+            showConfirmDialog("Xóa món ăn", ["Xóa " + recipe.name + " khỏi sổ công thức?", "Món này cũng được bỏ khỏi thực đơn."], "Xóa món", () => {
+              if (commitChange(() => deleteCustomRecipe(appData, recipe.id))) {
+                goToPage("recipes.html", "Đã xóa món " + recipe.name + ".");
+              } else {
+                showSaveErrorDialog();
+              }
+            });
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>

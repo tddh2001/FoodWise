@@ -114,7 +114,78 @@ function validateAppData(data) {
   clean.mealPlan = extras.mealPlan;
   clean.shoppingChecked = extras.shoppingChecked;
   clean.favorites = extras.favorites;
+  const custom = validateCustomRecipes(data);
+  if (!custom.ok) {
+    return custom;
+  }
+  clean.customRecipes = custom.customRecipes;
+  clean.customIngredients = custom.customIngredients;
   return { ok: true, data: clean };
+}
+
+// Danh sách nguyên liệu của một món hoặc một bữa: 1–20 dòng { id, amount > 0, unit }
+function isValidIngredientLines(lines) {
+  return Array.isArray(lines) && lines.length >= 1 && lines.length <= MAX_RECIPE_INGREDIENTS
+    && lines.every((line) => line !== null && typeof line === "object" && isShortText(line.id, 100)
+      && isNonNegativeNumber(line.amount) && line.amount > 0 && RECIPE_UNITS.includes(line.unit));
+}
+
+// Chép thực đơn, chỉ giữ các trường đã biết của từng bữa
+function copyMealPlan(mealPlan) {
+  const copy = {};
+  for (const date of Object.keys(mealPlan)) {
+    copy[date] = mealPlan[date].map((meal) => {
+      const clean = { id: meal.id, recipeId: meal.recipeId, slot: meal.slot, cooked: meal.cooked };
+      if (meal.ingredients) {
+        clean.ingredients = meal.ingredients.map((line) => ({ id: line.id, amount: line.amount, unit: line.unit }));
+      }
+      return clean;
+    });
+  }
+  return copy;
+}
+
+// Kiểm tra món ăn và nguyên liệu tự thêm. Tệp bản cũ chưa có thì là danh sách rỗng.
+// Chỉ chép các trường đã biết.
+function validateCustomRecipes(data) {
+  const error = { ok: false, message: "Phần món ăn tự thêm trong tệp bị lỗi." };
+  const avoidKeys = AVOID_OPTIONS.map((option) => option.key);
+  const isId = (value, prefix) => typeof value === "string" && value.startsWith(prefix) && value.length <= 100;
+  const isName = (value, max) => isShortText(value, max) && value.trim() !== "";
+
+  const ingredients = data.customIngredients === undefined ? [] : data.customIngredients;
+  const ingredientsOk = Array.isArray(ingredients) && ingredients.every((item) =>
+    item !== null && typeof item === "object" && isId(item.id, "my-ing")
+    && isName(item.name, CUSTOM_INGREDIENT_NAME_MAX_LENGTH) && FOOD_GROUPS.includes(item.group)
+    && UNITS.includes(item.unit) && Array.isArray(item.tags) && item.tags.every((key) => avoidKeys.includes(key)));
+
+  const recipes = data.customRecipes === undefined ? [] : data.customRecipes;
+  const recipesOk = Array.isArray(recipes) && recipes.every((recipe) =>
+    recipe !== null && typeof recipe === "object" && isId(recipe.id, "my-") && !recipe.id.startsWith("my-ing")
+    && isName(recipe.name, RECIPE_NAME_MAX_LENGTH) && Boolean(RECIPE_TYPES[recipe.type])
+    && Number.isInteger(recipe.servings) && recipe.servings >= 1 && recipe.servings <= 12
+    && Number.isInteger(recipe.minutes) && recipe.minutes >= 1 && recipe.minutes <= MAX_RECIPE_MINUTES
+    && DIFFICULTIES.includes(recipe.difficulty)
+    && Array.isArray(recipe.tags) && recipe.tags.every((key) => avoidKeys.includes(key))
+    && isValidIngredientLines(recipe.ingredients)
+    && Array.isArray(recipe.steps) && recipe.steps.length >= 1 && recipe.steps.length <= MAX_RECIPE_STEPS
+    && recipe.steps.every((step) => isName(step, RECIPE_STEP_MAX_LENGTH)));
+
+  if (!ingredientsOk || !recipesOk) {
+    return error;
+  }
+  return {
+    ok: true,
+    customIngredients: ingredients.map((item) => ({
+      id: item.id, name: item.name, aliases: [item.name.toLocaleLowerCase("vi")], group: item.group, unit: item.unit, tags: item.tags.slice(),
+    })),
+    customRecipes: recipes.map((recipe) => ({
+      id: recipe.id, name: recipe.name, type: recipe.type, servings: recipe.servings, minutes: recipe.minutes,
+      difficulty: recipe.difficulty, tags: recipe.tags.slice(),
+      ingredients: recipe.ingredients.map((line) => ({ id: line.id, amount: line.amount, unit: line.unit })),
+      steps: recipe.steps.slice(),
+    })),
+  };
 }
 
 // Kiểm tra phần gia đình, thực đơn, đi chợ. Tệp của bản cũ chưa có các phần này thì dùng giá trị mặc định.
@@ -137,7 +208,8 @@ function validateFamilyAndMenu(data) {
   const mealPlanOk = mealPlan !== null && typeof mealPlan === "object" && !Array.isArray(mealPlan)
     && Object.keys(mealPlan).every((date) => isValidDateString(date) && Array.isArray(mealPlan[date])
       && mealPlan[date].every((meal) => meal !== null && typeof meal === "object" && isText(meal.id)
-        && isText(meal.recipeId) && ["man", "rau", "canh", "them"].includes(meal.slot) && typeof meal.cooked === "boolean"));
+        && isText(meal.recipeId) && ["man", "rau", "canh", "them"].includes(meal.slot) && typeof meal.cooked === "boolean"
+        && (meal.ingredients === undefined || isValidIngredientLines(meal.ingredients))));
 
   const checked = data.shoppingChecked === undefined ? {} : data.shoppingChecked;
   const checkedOk = checked !== null && typeof checked === "object" && !Array.isArray(checked)
@@ -154,7 +226,7 @@ function validateFamilyAndMenu(data) {
     ok: true,
     members: members.map((member) => ({ id: member.id, name: member.name, avoid: member.avoid.slice() })),
     servings: servings,
-    mealPlan: JSON.parse(JSON.stringify(mealPlan)),
+    mealPlan: copyMealPlan(mealPlan),
     shoppingChecked: JSON.parse(JSON.stringify(checked)),
     favorites: favorites.slice(),
   };

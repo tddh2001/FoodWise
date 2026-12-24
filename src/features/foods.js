@@ -124,3 +124,46 @@ function deleteFood(data, foodId) {
 function countTransactionsOfFood(data, foodId) {
   return data.transactions.filter((transaction) => transaction.foodId === foodId).length;
 }
+
+// ---------- Nút − / + ở Tủ lạnh ----------
+
+// Mỗi lần bấm − hoặc + đổi bao nhiêu (đơn vị gốc): 50 g hoặc 50 ml, còn quả, bó, hộp… là 1
+function getStepAmount(food) {
+  const kind = getUnitKind(food.unit);
+  return kind === "weight" || kind === "volume" ? 50 : 1;
+}
+
+// Nút +: cộng thêm số lượng cho món (amount tính bằng đơn vị gốc)
+function addFoodQuantity(data, foodId, amount, today) {
+  const food = findFood(data, foodId);
+  food.quantity = roundTwo(food.quantity + amount);
+  food.updatedAt = today;
+  return food;
+}
+
+// ---------- Đồ dư sau khi nấu ----------
+
+// Số ngày nhắc dùng sớm cho đồ dư, theo nhóm. Chỉ là ngày nhắc việc mặc định,
+// không phải hạn an toàn (BR-01, BR-02); người dùng sửa được ở Chi tiết.
+const LEFTOVER_DAYS = { "Thịt": 2, "Cá & hải sản": 2, "Trứng": 10 };
+const LEFTOVER_DEFAULT_DAYS = 3;
+
+function getLeftoverDays(group) {
+  return LEFTOVER_DAYS[group] || LEFTOVER_DEFAULT_DAYS;
+}
+
+// Cất một nguyên liệu còn dư vào tủ lạnh (ngăn mát), ngày ưu tiên đặt sẵn theo nhóm.
+// amount: số lượng theo unit (không phải đơn vị gốc).
+function addLeftoverFood(data, ingredient, amount, unit, recipeName, today) {
+  const group = FOOD_GROUPS.includes(ingredient.group) ? ingredient.group : "Khác";
+  return addFood(data, {
+    name: ingredient.name,
+    group: group,
+    unit: unit,
+    quantityText: formatNumber(amount),
+    priorityDate: addDays(today, getLeftoverDays(group)),
+    purchaseDate: today,
+    location: "Ngăn mát",
+    note: "Còn dư sau khi nấu " + recipeName,
+  }, today);
+}

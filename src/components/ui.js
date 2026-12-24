@@ -117,6 +117,7 @@ function toOptions(values) {
 // Hiện lỗi dưới từng ô, rồi đưa con trỏ tới ô lỗi đầu tiên (UX spec 2.3).
 // Trả về true nếu có lỗi.
 function showFormErrors(form, errors) {
+  let hasError = false;
   let firstInvalid = null;
   for (const field of form.querySelectorAll("[data-field]")) {
     const message = errors[field.dataset.field] || "";
@@ -131,12 +132,17 @@ function showFormErrors(form, errors) {
     if (input) {
       input.setAttribute("aria-invalid", message ? "true" : "false");
     }
-    if (message && !firstInvalid) {
-      firstInvalid = input;
+    if (message) {
+      hasError = true;
+      // Ô đầu tiên bị lỗi nhận con trỏ; ô lỗi không còn ô nhập nào (ví dụ đã bỏ hết nguyên liệu)
+      // thì đưa con trỏ tới nút trong ô đó, như nút "Thêm nguyên liệu"
+      if (!firstInvalid) {
+        firstInvalid = input || field.querySelector("button");
+      }
     }
   }
   if (firstInvalid) {
     firstInvalid.focus();
   }
-  return firstInvalid !== null;
+  return hasError;
 }

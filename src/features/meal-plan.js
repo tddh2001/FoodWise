@@ -96,6 +96,92 @@ function swapMeal(data, date, mealId, recipeId) {
   const meal = findMeal(data, date, mealId);
   meal.recipeId = recipeId;
   meal.cooked = false;
+  delete meal.ingredients; // Nguyên liệu đã chỉnh là của món cũ
+}
+
+// ---------- Chỉnh nguyên liệu cho một món trong thực đơn ----------
+// meal.ingredients (không bắt buộc): nguyên liệu dùng cho đúng bữa này, lượng đã tính cho cả nhà.
+// Công thức gốc trong sổ món ăn không bị thay đổi.
+
+// Món dùng để tính đi chợ / đã nấu cho một bữa.
+// Bữa đã chỉnh nguyên liệu: giống công thức gốc nhưng thay nguyên liệu,
+// và servings = số người ăn hiện tại để lượng không bị nhân thêm lần nữa.
+function getMealRecipe(data, meal) {
+  const recipe = findRecipe(meal.recipeId);
+  if (!recipe || !meal.ingredients) {
+    return recipe;
+  }
+  const lines = meal.ingredients.filter((line) => recipeBook.ingredientById[line.id]);
+  return Object.assign({}, recipe, { ingredients: lines, servings: data.servings, edited: true });
+}
+
+// Nguyên liệu điền sẵn vào biểu mẫu chỉnh: đã chỉnh thì lấy bản đã chỉnh,
+// chưa chỉnh thì lấy công thức gốc nhân theo số người ăn.
+function getMealIngredientsForEdit(data, meal) {
+  if (meal.ingredients) {
+    return meal.ingredients.map((line) => Object.assign({}, line));
+  }
+  const recipe = findRecipe(meal.recipeId);
+  return recipe.ingredients.map((line) => ({
+    id: line.id,
+    amount: scaleAmount(line.amount, line.unit, data.servings, recipe.servings),
+    unit: line.unit,
+  }));
+}
+
+// Kiểm tra các dòng nguyên liệu khi chỉnh. Trả về { ingredients: "câu lỗi" } hoặc {}.
+function validateMealIngredients(rows) {
+  if (rows.length === 0) {
+    return { ingredients: "Hãy giữ ít nhất một nguyên liệu." };
+  }
+  if (rows.length > MAX_RECIPE_INGREDIENTS) {
+    return { ingredients: "Một món có tối đa " + MAX_RECIPE_INGREDIENTS + " nguyên liệu." };
+  }
+  for (let i = 0; i < rows.length; i = i + 1) {
+    const message = checkIngredientRow(rows[i]);
+    if (message) {
+      return { ingredients: "Nguyên liệu " + (i + 1) + ": " + message };
+    }
+  }
+  return {};
+}
+
+// Lưu nguyên liệu đã chỉnh cho một bữa. rows giống biểu mẫu món ăn: [{ ingredientId, customName, amountText, unit }]
+function setMealIngredients(data, date, mealId, rows) {
+  const meal = findMeal(data, date, mealId);
+  meal.ingredients = rows.map((row) => ({
+    id: resolveIngredientId(data, row),
+    amount: parseQuantity(row.amountText),
+    unit: row.unit,
+  }));
+  return meal;
+}
+
+// Bỏ phần chỉnh, dùng lại công thức gốc
+function resetMealIngredients(data, date, mealId) {
+  delete findMeal(data, date, mealId).ingredients;
+}
+
+// Nguyên liệu của bữa này khác công thức gốc ở đâu (để hiện cho người dùng biết)
+function describeMealChanges(data, meal) {
+  if (!meal.ingredients) {
+    return [];
+  }
+  const recipe = findRecipe(meal.recipeId);
+  const originalIds = recipe.ingredients.map((line) => line.id);
+  const newIds = meal.ingredients.map((line) => line.id);
+  const changes = [];
+  for (const id of newIds) {
+    if (!originalIds.includes(id) && recipeBook.ingredientById[id]) {
+      changes.push("thêm " + recipeBook.ingredientById[id].name);
+    }
+  }
+  for (const id of originalIds) {
+    if (!newIds.includes(id)) {
+      changes.push("bỏ " + recipeBook.ingredientById[id].name);
+    }
+  }
+  return changes;
 }
 
 // Thêm món vào một ngày. Ngày chưa có món loại đó thì điền vào chỗ trống, nếu không là "món thêm".
@@ -152,7 +238,8 @@ function buildShoppingList(data, weekStart, today) {
   const lines = {};
   for (const date of getWeekDates(weekStart)) {
     for (const meal of getDayMeals(data, date)) {
-      const recipe = findRecipe(meal.recipeId);
+      // Bữa đã chỉnh nguyên liệu thì tính theo nguyên liệu đã chỉnh
+      const recipe = getMealRecipe(data, meal);
       if (!recipe || meal.cooked) {
         continue;
       }

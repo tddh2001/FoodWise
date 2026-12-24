@@ -97,6 +97,24 @@ function sumQuantitiesByUnit(transactions, type) {
   return order.map((kind) => formatTotal(kind, totals[kind]));
 }
 
+// Số lượng của từng món (theo tên món lúc ghi nhận), mỗi món tách theo loại đơn vị.
+// Trả về [{ name: "Cà chua", parts: ["200 g"] }], xếp theo tên món.
+function sumQuantitiesByFood(transactions, type) {
+  const byName = {};
+  for (const item of transactions) {
+    if (item.type !== type) {
+      continue;
+    }
+    if (!byName[item.foodName]) {
+      byName[item.foodName] = [];
+    }
+    byName[item.foodName].push(item);
+  }
+  return Object.keys(byName)
+    .sort((a, b) => a.localeCompare(b, "vi"))
+    .map((name) => ({ name: name, parts: sumQuantitiesByUnit(byName[name], type) }));
+}
+
 // Chọn đơn vị hiển thị cho tổng: từ 1000 g trở lên thì đổi sang kg (lít cũng vậy)
 function formatTotal(kind, baseAmount) {
   if (kind === "weight") {

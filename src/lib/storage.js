@@ -28,6 +28,9 @@ function createEmptyData() {
     shoppingChecked: {},
     // Mã các món ăn cả nhà thích
     favorites: [],
+    // Món ăn và nguyên liệu nhà mình tự thêm (xem custom-recipes.js)
+    customRecipes: [],
+    customIngredients: [],
   };
 }
 

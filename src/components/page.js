@@ -46,7 +46,8 @@ function renderNav() {
   for (const item of NAV_ITEMS) {
     list.appendChild(el("li", { class: item.main ? "" : "nav-extra" },
       el("a", { href: item.href, "aria-current": item.key === active ? "page" : null },
-        icon(item.icon), el("span", { text: item.label }))));
+        icon(item.icon), el("span", { text: item.label }),
+        item.key === "shopping" ? el("span", { class: "nav-badge", id: "shopping-badge", hidden: true }) : null)));
   }
   // Mục "Thêm" chỉ có trên điện thoại; đang ở một mục phụ thì "Thêm" được tô đậm
   const moreIsActive = active === "more" || (activeItem && !activeItem.main);
@@ -59,6 +60,29 @@ function renderNav() {
       el("a", { href: "index.html", class: "logo", "aria-label": "FoodWise, về Tổng quan" }, icon("nutrition"), el("span", { text: "FoodWise" }))),
     list,
   );
+  updateShoppingBadge();
+}
+
+// Số nhỏ trên mục "Đi chợ": số món tuần này còn phải mua (chỉ khi tuần này có thực đơn)
+function updateShoppingBadge() {
+  const badge = document.getElementById("shopping-badge");
+  if (!badge || !appData) {
+    return;
+  }
+  const today = todayString();
+  const weekStart = startOfWeek(today);
+  if (!weekHasMenu(appData, weekStart)) {
+    return;
+  }
+  loadRecipeBook().then((loaded) => {
+    if (!loaded) {
+      return;
+    }
+    const left = buildShoppingList(appData, weekStart, today).filter((item) => !isBought(appData, weekStart, item.key)).length;
+    badge.textContent = String(left);
+    badge.setAttribute("aria-label", "còn " + left + " món phải mua");
+    badge.hidden = left === 0;
+  });
 }
 
 // ---------- Sổ món ăn ----------
@@ -66,19 +90,26 @@ function renderNav() {
 // Đọc hai tệp JSON món ăn và nguyên liệu. Trả về Promise: true nếu đọc được.
 // Trình duyệt chỉ đọc được tệp JSON khi app chạy qua địa chỉ web (Vercel hoặc server trên máy),
 // không đọc được khi mở file HTML bằng cách nhấp đúp.
+// Mỗi trang chỉ đọc một lần; gọi lại thì dùng kết quả đã đọc.
+let recipeBookPromise = null;
 function loadRecipeBook() {
+  if (recipeBookPromise) {
+    return recipeBookPromise;
+  }
   const readJson = (url) => fetch(url).then((response) => {
     if (!response.ok) {
       throw new Error(url);
     }
     return response.json();
   });
-  return Promise.all([readJson("data/ingredients.json"), readJson("data/recipes.json")])
+  recipeBookPromise = Promise.all([readJson("data/ingredients.json"), readJson("data/recipes.json")])
     .then((results) => {
       setRecipeData(results[0], results[1]);
+      mergeCustomRecipes(appData);
       return true;
     })
     .catch(() => false);
+  return recipeBookPromise;
 }
 
 // Lời báo khi không đọc được sổ món ăn

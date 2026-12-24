@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Chi tiết một món: nguyên liệu (tính theo số người ăn), cách làm, thêm vào thực đơn, đã nấu.
-     Địa chỉ: recipe.html?id=<mã món> -->
+     Địa chỉ: recipe.html?id=<mã món>; mở từ thực đơn thì thêm &ngay=<ngày>&mon=<mã bữa> -->
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -24,38 +24,57 @@
     <div class="page" id="recipe-page">
       <a href="recipes.html" class="button button-link desktop-only back-link"><span data-icon="arrow_back"></span><span>Quay lại</span></a>
 
-      <section class="card" id="summary-card">
+      <div id="hero-area"></div>
+      <section class="section" id="summary-area">
+        <span class="dish-slot" id="recipe-label"></span>
         <h1 class="detail-name" id="recipe-name">Món ăn</h1>
         <div class="tag-row" id="recipe-tags"></div>
         <div id="conflict-area"></div>
-        <div class="button-row">
-          <button type="button" class="button" id="favorite-button"></button>
-        </div>
       </section>
 
-      <div class="two-columns" id="recipe-columns">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Nguyên liệu</h2>
-            <!-- Số người chỉ đổi cho lần xem này; số người mặc định đặt ở trang Gia đình -->
-            <div class="stepper" aria-label="Số người ăn">
-              <button type="button" class="button" id="minus-button" aria-label="Bớt 1 người"><span data-icon="remove"></span></button>
-              <span class="stepper-value" id="servings-text" aria-live="polite"></span>
-              <button type="button" class="button" id="plus-button" aria-label="Thêm 1 người"><span data-icon="add"></span></button>
-            </div>
+      <!-- Số người: công thức chuẩn và đang nấu cho bao nhiêu người -->
+      <div class="serving-boxes">
+        <div class="serving-box"><span>Công thức chuẩn</span><strong id="base-servings"></strong></div>
+        <div class="serving-box active">
+          <span>Đang nấu cho</span>
+          <!-- Ngoài thực đơn: đổi số người chỉ cho lần xem này; số người mặc định đặt ở trang Gia đình -->
+          <div class="stepper" id="servings-stepper" aria-label="Số người ăn">
+            <button type="button" class="button" id="minus-button" aria-label="Bớt 1 người"><span data-icon="remove"></span></button>
+            <strong class="stepper-value" id="servings-text" aria-live="polite"></strong>
+            <button type="button" class="button" id="plus-button" aria-label="Thêm 1 người"><span data-icon="add"></span></button>
           </div>
-          <ul class="divided-list" id="ingredient-list"></ul>
+          <strong id="meal-servings" hidden></strong>
+        </div>
+      </div>
+
+      <div class="two-columns" id="recipe-columns">
+        <section class="section">
+          <h2 class="card-title" id="ingredient-title">Nguyên liệu</h2>
+          <p class="note-row" id="edited-note" hidden><span data-icon="edit"></span><span class="muted">Bữa này đã chỉnh nguyên liệu. Công thức gốc giữ nguyên.</span></p>
+          <ul class="list-card" id="ingredient-list"></ul>
           <p class="meta">Gia vị (nước mắm, muối, đường, tỏi, hành tím…) coi như nhà đã có.</p>
         </section>
-        <section class="card">
-          <h2 class="card-title">Cách làm</h2>
-          <ol class="step-list" id="step-list"></ol>
+        <section class="section">
+          <h2 class="card-title">Cách nấu</h2>
+          <ol class="round-steps" id="step-list"></ol>
         </section>
       </div>
 
-      <div class="button-pair">
-        <button type="button" class="button button-primary" id="add-to-menu-button"><span data-icon="restaurant_menu"></span><span>Thêm vào thực đơn</span></button>
-        <button type="button" class="button" id="cook-button"><span data-icon="skillet"></span><span>Đã nấu món này</span></button>
+      <!-- Các việc khác với món này -->
+      <div class="button-row" id="more-actions">
+        <button type="button" class="button" id="favorite-button"></button>
+        <a class="button" id="meal-edit-link" hidden><span data-icon="edit"></span><span>Sửa nguyên liệu cho bữa này</span></a>
+        <button type="button" class="button button-text" id="remove-meal-button" hidden><span data-icon="close"></span><span>Bỏ khỏi thực đơn</span></button>
+        <a class="button" id="edit-link" hidden><span data-icon="edit"></span><span>Sửa món</span></a>
+      </div>
+
+      <!-- Nút chính dính ở cạnh dưới -->
+      <div class="sticky-bottom">
+        <div class="button-pair" id="main-actions">
+          <a class="button" id="back-to-menu" hidden><span>Về thực đơn</span></a>
+          <button type="button" class="button" id="add-to-menu-button"><span data-icon="restaurant_menu"></span><span>Thêm vào thực đơn</span></button>
+          <button type="button" class="button button-primary" id="cook-button"><span data-icon="skillet"></span><span>Đã nấu món này</span></button>
+        </div>
       </div>
     </div>
   </main>
@@ -77,6 +96,7 @@
   <script src="features/recipes.js"></script>
   <script src="features/meal-plan.js"></script>
   <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -87,11 +107,14 @@
 
   <!-- Code riêng của trang Chi tiết món -->
   <script>
+    const WEEK_DAY_NAMES = ["CHỦ NHẬT", "THỨ HAI", "THỨ BA", "THỨ TƯ", "THỨ NĂM", "THỨ SÁU", "THỨ BẢY"];
+    const SLOT_LABELS = { man: "MÓN MẶN", rau: "MÓN RAU", canh: "MÓN CANH" };
     let servings = 4; // Số người đang xem trên trang này
 
     // Nguyên liệu: lượng theo số người, có sẵn trong tủ hay cần mua
     function renderIngredients(recipe) {
       document.getElementById("servings-text").textContent = servings + " người";
+      document.getElementById("ingredient-title").textContent = "Nguyên liệu cho " + servings + " người";
       const stock = getStockByIngredient(appData, todayString());
       const check = checkRecipe(recipe, stock, servings);
       const list = document.getElementById("ingredient-list");
@@ -108,8 +131,8 @@
           status = el("span", { class: "tag", text: "Cần mua" });
         }
         list.appendChild(el("li", { class: "ingredient-row" },
-          el("span", {}, el("strong", { text: item.ingredient.name }), " · " + formatAmount(item.amount, item.unit)),
-          status,
+          el("span", { class: "page-title" }, el("strong", { text: item.ingredient.name }), status),
+          el("strong", { class: "amount", text: formatAmount(item.amount, item.unit) }),
         ));
       }
     }
@@ -135,9 +158,23 @@
       showDialog({
         title: "Thêm " + recipe.name + " vào thực đơn",
         iconName: "restaurant_menu",
-        content: ["Chọn ngày. Ngày đó chưa có món cùng loại thì món này điền vào chỗ trống, nếu không sẽ là món thêm.", select],
+        content: ["Chọn ngày. Ngày đó chưa có món cùng loại thì món này điền vào chỗ trống, nếu không sẽ là món thêm.",
+          "Muốn thay nguyên liệu hay sửa lượng cho bữa đó thì chọn \"Thêm và chỉnh nguyên liệu\". Công thức gốc giữ nguyên.", select],
         buttons: [
           { text: "Hủy" },
+          {
+            // Thêm rồi mở trang chỉnh nguyên liệu cho bữa đó (thay nguyên liệu, sửa lượng)
+            text: "Thêm và chỉnh nguyên liệu",
+            onClick: () => {
+              const date = select.value;
+              let meal = null;
+              if (!commitChange(() => { meal = addMealToDay(appData, date, recipe.id); })) {
+                showSaveErrorDialog();
+                return;
+              }
+              goToPage("meal-edit.html?ngay=" + date + "&mon=" + encodeURIComponent(meal.id), "Đã thêm " + recipe.name + ". Chỉnh nguyên liệu cho bữa này bên dưới.");
+            },
+          },
           {
             text: "Thêm vào thực đơn",
             kind: "primary",
@@ -152,6 +189,71 @@
           },
         ],
       });
+    }
+
+    // Mở từ thực đơn (có ngày và mã bữa): nấu theo nguyên liệu của bữa đó, có Đã nấu xong, Sửa nguyên liệu, Bỏ
+    function setUpMealMode(recipe, date, meal) {
+      const menuUrl = "menu.html?tuan=" + startOfWeek(date) + "&ngay=" + date;
+      const parts = date.split("-").map(Number);
+      const dayName = WEEK_DAY_NAMES[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
+      const slotLabel = meal.slot === "them" ? "MÓN THÊM" : SLOT_LABELS[meal.slot];
+      document.getElementById("recipe-label").textContent = slotLabel + " · " + dayName + " " + formatShortDate(date);
+      for (const link of document.querySelectorAll(".back-link")) {
+        link.href = menuUrl;
+      }
+      const mealRecipe = getMealRecipe(appData, meal);
+      servings = appData.servings;
+      document.getElementById("servings-stepper").hidden = true;
+      const mealServings = document.getElementById("meal-servings");
+      mealServings.textContent = servings + " người";
+      mealServings.hidden = false;
+      document.getElementById("edited-note").hidden = !meal.ingredients;
+      renderIngredients(mealRecipe);
+
+      const backLink = document.getElementById("back-to-menu");
+      backLink.href = menuUrl;
+      backLink.hidden = false;
+      document.getElementById("add-to-menu-button").hidden = true;
+
+      const cookButton = document.getElementById("cook-button");
+      if (meal.cooked) {
+        cookButton.disabled = true;
+        cookButton.replaceChildren(icon("task_alt"), el("span", { text: "Đã nấu" }));
+      } else {
+        cookButton.replaceChildren(icon("skillet"), el("span", { text: "Đã nấu xong" }));
+        cookButton.addEventListener("click", () => confirmCook(mealRecipe, () => {
+          findMeal(appData, date, meal.id).cooked = true;
+        }, menuUrl));
+        const editLink = document.getElementById("meal-edit-link");
+        editLink.href = "meal-edit.html?ngay=" + date + "&mon=" + encodeURIComponent(meal.id);
+        editLink.hidden = false;
+      }
+      const removeButton = document.getElementById("remove-meal-button");
+      removeButton.hidden = false;
+      removeButton.addEventListener("click", () => {
+        if (commitChange(() => removeMeal(appData, date, meal.id))) {
+          goToPage(menuUrl, "Đã bỏ " + recipe.name + " khỏi thực đơn.");
+        } else {
+          showSaveErrorDialog();
+        }
+      });
+    }
+
+    // Mở từ sổ món ăn: đổi số người để xem lượng, thêm vào thực đơn, đã nấu
+    function setUpBookMode(recipe) {
+      document.getElementById("recipe-label").textContent = RECIPE_TYPES[recipe.type].toUpperCase();
+      servings = appData.servings;
+      renderIngredients(recipe);
+      document.getElementById("minus-button").addEventListener("click", () => {
+        servings = Math.max(MIN_SERVINGS, servings - 1);
+        renderIngredients(recipe);
+      });
+      document.getElementById("plus-button").addEventListener("click", () => {
+        servings = Math.min(MAX_SERVINGS, servings + 1);
+        renderIngredients(recipe);
+      });
+      document.getElementById("add-to-menu-button").addEventListener("click", () => chooseDayForMenu(recipe));
+      document.getElementById("cook-button").addEventListener("click", () => confirmCook(recipe, null, location.href));
     }
 
     // Bắt đầu trang
@@ -173,14 +275,23 @@
             linkButton("Về danh sách món ăn", "menu_book", "recipes.html", "button"));
           return;
         }
-        servings = appData.servings;
         document.title = recipe.name + " · FoodWise";
+        document.getElementById("hero-area").appendChild(dishThumb(recipe, "hero"));
+        document.getElementById("recipe-label").classList.add(recipe.type);
         document.getElementById("recipe-name").textContent = recipe.name;
-        document.getElementById("recipe-tags").append(
-          el("span", { class: "tag", text: RECIPE_TYPES[recipe.type] }),
+        document.getElementById("base-servings").textContent = recipe.servings + " người";
+        // appendChildren bỏ qua null (append của trình duyệt sẽ in chữ "null")
+        appendChildren(document.getElementById("recipe-tags"), [
           el("span", { class: "tag" }, icon("timer"), recipe.minutes + " phút"),
           el("span", { class: "tag", text: "Độ khó: " + recipe.difficulty }),
-        );
+          isCustomRecipe(recipe.id) ? el("span", { class: "tag ok", text: "Món nhà mình" }) : null,
+        ]);
+        // Món nhà mình tự thêm thì sửa / xóa được
+        if (isCustomRecipe(recipe.id)) {
+          const editLink = document.getElementById("edit-link");
+          editLink.href = "recipe-form.html?id=" + encodeURIComponent(recipe.id);
+          editLink.hidden = false;
+        }
         const conflicts = getRecipeConflicts(recipe, appData.members);
         if (conflicts.length > 0) {
           document.getElementById("conflict-area").appendChild(
@@ -191,16 +302,16 @@
           steps.appendChild(el("li", { text: step }));
         }
         renderFavorite(recipe);
-        renderIngredients(recipe);
 
-        document.getElementById("minus-button").addEventListener("click", () => {
-          servings = Math.max(MIN_SERVINGS, servings - 1);
-          renderIngredients(recipe);
-        });
-        document.getElementById("plus-button").addEventListener("click", () => {
-          servings = Math.min(MAX_SERVINGS, servings + 1);
-          renderIngredients(recipe);
-        });
+        // Mở từ thực đơn thì địa chỉ có ngày và mã bữa
+        const date = getQueryParam("ngay");
+        const meal = isValidDateString(date) ? findMeal(appData, date, getQueryParam("mon")) : null;
+        if (meal && meal.recipeId === recipe.id) {
+          setUpMealMode(recipe, date, meal);
+        } else {
+          setUpBookMode(recipe);
+        }
+
         document.getElementById("favorite-button").addEventListener("click", () => {
           if (commitChange(() => toggleFavorite(appData, recipe.id))) {
             renderFavorite(recipe);
@@ -209,8 +320,6 @@
             showSaveErrorDialog();
           }
         });
-        document.getElementById("add-to-menu-button").addEventListener("click", () => chooseDayForMenu(recipe));
-        document.getElementById("cook-button").addEventListener("click", () => confirmCook(recipe, null, location.href));
       });
     }
   </script>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!-- Sửa nguyên liệu cho một món trong thực đơn: thay nguyên liệu, sửa lượng và đơn vị.
+     Chỉ đổi cho bữa này; công thức gốc trong sổ món ăn giữ nguyên.
+     Địa chỉ: meal-edit.html?ngay=<ngày>&mon=<mã bữa trong thực đơn> -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sửa nguyên liệu · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-form">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại): "Hủy" bên trái, tiêu đề ở giữa -->
+  <header class="mobile-header form-header">
+    <a href="menu.html" class="header-back cancel-link">Hủy</a>
+    <span class="header-title">Sửa nguyên liệu</span>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="menu"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page" id="form-page">
+      <form class="card form form-card" id="meal-form" novalidate>
+        <h1 class="card-title" id="page-title">Sửa nguyên liệu</h1>
+        <p class="muted" id="meal-info"></p>
+        <p class="note-row">
+          <span data-icon="info"></span>
+          <span class="muted">Chỉ đổi cho bữa này trong thực đơn. Công thức gốc trong sổ món ăn giữ nguyên. Lượng ghi ở đây là lượng nấu cho cả nhà, đổi số người ăn sau này cũng không tự tính lại.</span>
+        </p>
+
+        <fieldset class="field" data-field="ingredients" aria-describedby="ingredients-error">
+          <legend>Nguyên liệu cho bữa này</legend>
+          <ul class="divided-list" id="ingredient-rows"></ul>
+          <p class="field-error" id="ingredients-error"></p>
+          <button type="button" class="button" id="add-row-button"><span data-icon="add"></span><span>Thêm nguyên liệu</span></button>
+        </fieldset>
+
+        <!-- Điện thoại: nút Lưu dính ở cạnh dưới, "Hủy" ở thanh trên. Máy tính: hai nút cuối thẻ. -->
+        <div class="form-actions">
+          <a href="menu.html" class="button cancel-button cancel-link">Hủy</a>
+          <button type="submit" class="button button-primary">Lưu cho bữa này</button>
+        </div>
+      </form>
+      <div class="bottom-actions" id="reset-area" hidden>
+        <button type="button" class="button button-text" id="reset-button">Dùng lại theo công thức gốc</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+  <script src="components/ingredient-rows.js"></script>
+
+  <!-- Code riêng của trang Sửa nguyên liệu -->
+  <script>
+    const form = document.getElementById("meal-form");
+    const rowList = document.getElementById("ingredient-rows");
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(false)) {
+      const date = getQueryParam("ngay");
+      const mealId = getQueryParam("mon");
+      const menuUrl = "menu.html?tuan=" + startOfWeek(isValidDateString(date) ? date : todayString()) + "&ngay=" + date;
+      for (const link of document.querySelectorAll(".cancel-link")) {
+        link.href = menuUrl;
+      }
+
+      loadRecipeBook().then((loaded) => {
+        const page = document.getElementById("form-page");
+        if (!loaded) {
+          page.replaceChildren(recipeLoadError());
+          return;
+        }
+        const meal = isValidDateString(date) ? findMeal(appData, date, mealId) : null;
+        const recipe = meal ? findRecipe(meal.recipeId) : null;
+        if (!recipe) {
+          page.replaceChildren(emptyState("Không tìm thấy món này trong thực đơn.",
+            linkButton("Về thực đơn", "restaurant_menu", "menu.html", "button")));
+          return;
+        }
+
+        document.title = "Sửa nguyên liệu: " + recipe.name + " · FoodWise";
+        document.getElementById("page-title").textContent = "Sửa nguyên liệu: " + recipe.name;
+        document.getElementById("meal-info").textContent =
+          shortDayName(date) + ", " + formatDate(date) + " · nấu cho " + appData.servings + " người";
+        for (const line of getMealIngredientsForEdit(appData, meal)) {
+          addIngredientRow(rowList, line);
+        }
+        document.getElementById("add-row-button").addEventListener("click", () => {
+          addIngredientRow(rowList, null).controls.select.focus();
+        });
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const rows = readIngredientRows(rowList);
+          if (showFormErrors(form, validateMealIngredients(rows))) {
+            return;
+          }
+          if (!commitChange(() => setMealIngredients(appData, date, mealId, rows))) {
+            mergeCustomRecipes(appData); // Dữ liệu đã trả về như cũ, dựng lại sổ món theo dữ liệu cũ
+            showSaveErrorDialog();
+            return;
+          }
+          goToPage(menuUrl, "Đã lưu nguyên liệu cho " + recipe.name + " ngày " + formatShortDate(date) + ". Công thức gốc giữ nguyên.");
+        });
+
+        // Bữa đã chỉnh thì cho dùng lại công thức gốc
+        if (meal.ingredients) {
+          document.getElementById("reset-area").hidden = false;
+          document.getElementById("reset-button").addEventListener("click", () => {
+            if (commitChange(() => resetMealIngredients(appData, date, mealId))) {
+              goToPage(menuUrl, "Đã dùng lại nguyên liệu theo công thức gốc.");
+            } else {
+              showSaveErrorDialog();
+            }
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>

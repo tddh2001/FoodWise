@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Tạo món từ tủ lạnh: chọn nguyên liệu đang có trong tủ, xem món nấu được, thêm vào thực đơn hôm nay.
+     Địa chỉ: fridge-cook.html -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tạo món từ tủ lạnh · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-main">
+  <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
+  <header class="mobile-header">
+    <a href="foods.html" class="header-back plain"><span data-icon="arrow_back"></span><span>Tủ lạnh</span></a>
+  </header>
+
+  <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
+  <nav class="main-nav" id="main-nav" aria-label="Điều hướng chính" data-active="fridge"></nav>
+
+  <main id="app" class="app-main">
+    <div class="page" id="cook-page">
+      <a href="foods.html" class="button button-link desktop-only"><span data-icon="arrow_back"></span><span>Tủ lạnh</span></a>
+      <div class="page-title">
+        <h1>Tạo món từ tủ lạnh</h1>
+        <p class="muted" id="chosen-text"></p>
+      </div>
+
+      <fieldset class="section pick-area">
+        <legend class="card-title">Dùng những nguyên liệu nào?</legend>
+        <div class="pick-list" id="pick-list"></div>
+        <p class="meta">Chạm để bỏ hoặc chọn lại. Đồ nên dùng sớm đứng đầu và được ưu tiên. Gia vị coi như nhà đã có.</p>
+      </fieldset>
+
+      <div class="day-header">
+        <h2 id="result-title" aria-live="polite"></h2>
+        <span class="meta">Thêm vào hôm nay</span>
+      </div>
+      <ul class="dish-list" id="result-list"></ul>
+    </div>
+  </main>
+
+  <div class="toast-area" aria-live="polite" aria-atomic="true">
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Code dùng chung cho mọi trang. Thứ tự nạp quan trọng: file sau dùng hàm của file trước. -->
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/dates.js"></script>
+  <script src="lib/units.js"></script>
+  <script src="lib/status.js"></script>
+  <script src="lib/storage.js"></script>
+  <script src="features/foods.js"></script>
+  <script src="features/transactions.js"></script>
+  <script src="features/reports.js"></script>
+  <script src="features/recipes.js"></script>
+  <script src="features/meal-plan.js"></script>
+  <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
+  <script src="features/backup.js"></script>
+  <script src="features/sample-data.js"></script>
+  <script src="components/ui.js"></script>
+  <script src="components/dialog.js"></script>
+  <script src="components/charts.js"></script>
+  <script src="components/page.js"></script>
+  <script src="components/actions.js"></script>
+
+  <!-- Code riêng của trang Tạo món từ tủ lạnh -->
+  <script>
+    const MAX_RESULTS = 20;
+    const today = todayString();
+    let fridgeItems = [];
+
+    // Tổng số lượng trong tủ của một nguyên liệu, ví dụ "300 g". Nhiều lần mua khác đơn vị thì không cộng (BR-05).
+    function stockText(foods) {
+      const unit = foods[0].unit;
+      if (foods.some((food) => getUnitKind(food.unit) !== getUnitKind(unit))) {
+        return foods.length + " lần mua";
+      }
+      const total = foods.reduce((sum, food) => sum + food.quantity, 0);
+      return formatQuantity(total, unit);
+    }
+
+    // Các viên chọn nguyên liệu, mặc định chọn hết
+    function renderPicks() {
+      const list = document.getElementById("pick-list");
+      for (const item of fridgeItems) {
+        const checkbox = el("input", { type: "checkbox", value: item.ingredient.id, checked: true });
+        checkbox.addEventListener("change", renderResults);
+        list.appendChild(el("label", { class: "pick-chip" },
+          checkbox, icon("check_circle"),
+          el("span", { text: item.ingredient.name + " · " + stockText(item.foods) + (item.urgent ? " · nên dùng sớm" : "") })));
+      }
+    }
+
+    // Một món gợi ý: dùng gì từ tủ, cần mua gì, nút "Thêm vào hôm nay"
+    function resultCard(entry) {
+      const recipe = entry.recipe;
+      const alreadyToday = getDayMeals(appData, today).some((meal) => meal.recipeId === recipe.id);
+      const addButton = button(alreadyToday ? "Đã có trong hôm nay" : "Thêm vào hôm nay", alreadyToday ? "task_alt" : "add", {
+        class: "button button-primary", disabled: alreadyToday,
+      });
+      addButton.addEventListener("click", () => {
+        if (commitChange(() => addMealToDay(appData, today, recipe.id))) {
+          goToPage("menu.html?ngay=" + today, "Đã thêm " + recipe.name + " vào thực đơn hôm nay.");
+        } else {
+          showSaveErrorDialog();
+        }
+      });
+      return el("li", { class: "suggest-item" },
+        el("div", { class: "suggest-head" },
+          dishThumb(recipe, "small"),
+          el("div", { class: "dish-text" },
+            el("span", { class: "dish-slot " + recipe.type, text: RECIPE_TYPES[recipe.type].toUpperCase() }),
+            el("a", { class: "dish-name", href: recipeDetailUrl(recipe.id), text: recipe.name }))),
+        el("div", {},
+          el("p", { class: "uses-text", text: "Dùng từ tủ lạnh: " + entry.uses.join(", ") }),
+          el("p", { class: "meta", text: entry.check.missing.length === 0
+            ? "Đủ nguyên liệu, không cần mua thêm"
+            : "Cần mua thêm: " + entry.check.missing.join(", ") })),
+        addButton,
+      );
+    }
+
+    // Vẽ lại danh sách món mỗi khi chọn / bỏ nguyên liệu
+    function renderResults() {
+      const chosen = [...document.querySelectorAll("#pick-list input:checked")].map((input) => input.value);
+      document.getElementById("chosen-text").textContent = chosen.length + "/" + fridgeItems.length + " nguyên liệu được chọn";
+      const list = document.getElementById("result-list");
+      clearElement(list);
+      if (chosen.length === 0) {
+        document.getElementById("result-title").textContent = "Chưa chọn nguyên liệu";
+        list.appendChild(el("li", {}, emptyState("Hãy chọn ít nhất một nguyên liệu ở trên.")));
+        return;
+      }
+      const results = suggestFromIngredients(appData, chosen, today);
+      document.getElementById("result-title").textContent = results.length + " món nấu được";
+      if (results.length === 0) {
+        list.appendChild(el("li", {}, emptyState("Chưa có món nào hợp khẩu vị cả nhà dùng các nguyên liệu này.")));
+        return;
+      }
+      for (const entry of results.slice(0, MAX_RESULTS)) {
+        list.appendChild(resultCard(entry));
+      }
+    }
+
+    // Bắt đầu trang
+    drawIcons();
+    if (startPage(true)) {
+      rememberThisPage();
+      loadRecipeBook().then((loaded) => {
+        const page = document.getElementById("cook-page");
+        if (!loaded) {
+          page.replaceChildren(recipeLoadError());
+          return;
+        }
+        fridgeItems = getFridgeIngredients(appData, today);
+        if (fridgeItems.length === 0) {
+          page.replaceChildren(el("h1", { text: "Tạo món từ tủ lạnh" }),
+            emptyState("Trong tủ chưa có nguyên liệu nào khớp với sổ món ăn.",
+              linkButton("Cất vào tủ", "add", "food-form.html?mode=add", "button button-primary")));
+          return;
+        }
+        renderPicks();
+        renderResults();
+      });
+    }
+  </script>
+</body>
+</html>

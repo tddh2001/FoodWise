@@ -74,6 +74,20 @@ function recipeDetailUrl(recipeId) {
   return "recipe.html?id=" + encodeURIComponent(recipeId);
 }
 
+// Ô ảnh món: màu theo loại món (mặn, rau, canh). size: "" (thường), "small" hoặc "hero".
+function dishThumb(recipe, size) {
+  return el("span", { class: "dish-thumb " + recipe.type + (size ? " " + size : ""), "aria-hidden": "true" }, icon("rice_bowl"));
+}
+
+// Các nguyên liệu chính của món (bỏ gia vị), ví dụ "Thịt ba chỉ, Trứng gà"
+function mainIngredientsText(recipe) {
+  return recipe.ingredients
+    .map((line) => recipeBook.ingredientById[line.id])
+    .filter((ingredient) => !ingredient.pantry)
+    .map((ingredient) => ingredient.name)
+    .join(", ");
+}
+
 // Thẻ một món ăn: tên, loại, thời gian, tủ lạnh có sẵn bao nhiêu nguyên liệu, có hợp khẩu vị không.
 // stock: kết quả getStockByIngredient.
 function recipeCard(recipe, stock) {
@@ -92,6 +106,7 @@ function recipeCard(recipe, stock) {
     el("div", { class: "tag-row" },
       el("span", { class: "tag", text: RECIPE_TYPES[recipe.type] }),
       el("span", { class: "tag" }, icon("timer"), recipe.minutes + " phút · " + recipe.difficulty),
+      isCustomRecipe(recipe.id) ? el("span", { class: "tag ok", text: "Món nhà mình" }) : null,
       isFavorite(appData, recipe.id) ? el("span", { class: "tag ok" }, icon("favorite_filled"), "Cả nhà thích") : null,
       check.usesUrgent ? el("span", { class: "tag urgent" }, icon("hourglass_bottom"), "Dùng đồ sắp hết hạn") : null,
     ),
@@ -108,6 +123,7 @@ function recipeCard(recipe, stock) {
 function confirmCook(recipe, extraChange, afterUrl) {
   const today = todayString();
   const deductions = getCookDeductions(appData, recipe, today);
+  const leftovers = getLeftoverCandidates(recipe, today); // tính trước khi trừ tủ lạnh
   const errorBox = el("p", { class: "field-error", role: "alert" });
   const rows = deductions.map((item) => {
     const food = item.food;
@@ -168,9 +184,91 @@ function confirmCook(recipe, extraChange, afterUrl) {
           const message = chosen.length > 0
             ? "Đã nấu " + recipe.name + ". Đã trừ " + chosen.length + " nguyên liệu trong tủ lạnh."
             : "Đã đánh dấu đã nấu " + recipe.name + ".";
-          goToPage(afterUrl || location.href, message);
+          if (leftovers.length > 0) {
+            // Đợi hộp thoại này đóng hẳn rồi mới hỏi đồ dư
+            setTimeout(() => askLeftovers(recipe, leftovers, afterUrl || location.href, message), 0);
+          } else {
+            goToPage(afterUrl || location.href, message);
+          }
         },
       },
     ],
   });
+}
+
+// ---------- Nấu xong: còn dư gì không? ----------
+
+// Nguyên liệu của món không lấy từ tủ lạnh (mua ngoài), có thể còn dư sau khi nấu.
+// Trả về [{ ingredient, unit, used }]: unit là đơn vị để cất vào tủ, used là chữ "món dùng bao nhiêu".
+function getLeftoverCandidates(recipe, today) {
+  const check = checkRecipe(recipe, getStockByIngredient(appData, today), appData.servings);
+  const result = [];
+  for (const item of check.items) {
+    if (item.pantry || item.have) {
+      continue;
+    }
+    const unit = UNITS.includes(item.ingredient.unit) ? item.ingredient.unit : item.unit;
+    if (UNITS.includes(unit)) {
+      result.push({ ingredient: item.ingredient, unit: unit, used: formatAmount(item.amount, item.unit) });
+    }
+  }
+  return result;
+}
+
+// Hộp thoại "Còn dư gì không?": mỗi nguyên liệu một dòng − số lượng +, mặc định 0.
+// Dòng nào lớn hơn 0 thì cất vào tủ lạnh. Đóng hộp thoại thì chuyển sang afterUrl.
+function askLeftovers(recipe, candidates, afterUrl, cookMessage) {
+  const today = todayString();
+  let message = cookMessage;
+  const rows = candidates.map((candidate) => {
+    const step = getStepAmount({ unit: candidate.unit });
+    const row = { candidate: candidate, amount: 0 };
+    const valueText = el("span", { class: "qty-value", "aria-live": "polite" });
+    const show = () => { valueText.textContent = formatNumber(row.amount) + " " + candidate.unit; };
+    const minus = button("", "remove", { class: "square-button", "aria-label": "Bớt " + candidate.ingredient.name });
+    const plus = button("", "add", { class: "square-button", "aria-label": "Thêm " + candidate.ingredient.name });
+    minus.addEventListener("click", () => { row.amount = Math.max(0, roundTwo(row.amount - step)); show(); });
+    plus.addEventListener("click", () => { row.amount = roundTwo(row.amount + step); show(); });
+    show();
+    row.element = el("li", { class: "fridge-row" },
+      el("span", { class: "fridge-text" },
+        el("strong", { text: candidate.ingredient.name }),
+        el("span", { class: "meta", text: "Món dùng " + candidate.used })),
+      el("span", { class: "qty-stepper" }, minus, valueText, plus));
+    return row;
+  });
+
+  const dialog = showDialog({
+    title: "Nấu xong " + recipe.name + "! Còn dư gì không?",
+    iconName: "kitchen",
+    content: [
+      "Nguyên liệu mua ngoài còn dư thì ghi lại, ứng dụng cất vào tủ lạnh để nhắc dùng sớm. Gia vị không cần ghi.",
+      el("ul", { class: "list-card" }, rows.map((row) => row.element)),
+      el("p", { class: "meta", text: "Ngày nhắc dùng đặt sẵn: thịt, cá 2 ngày; trứng 10 ngày; còn lại 3 ngày. Đây chỉ là ngày nhắc, không phải hạn an toàn. Sửa được ở Chi tiết." }),
+    ],
+    buttons: [
+      { text: "Không dư gì" },
+      {
+        text: "Cất vào tủ lạnh",
+        kind: "primary",
+        onClick: () => {
+          const chosen = rows.filter((row) => row.amount > 0);
+          if (chosen.length === 0) {
+            return;
+          }
+          const ok = commitChange(() => {
+            for (const row of chosen) {
+              addLeftoverFood(appData, row.candidate.ingredient, row.amount, row.candidate.unit, recipe.name, today);
+            }
+          });
+          if (!ok) {
+            showSaveErrorDialog();
+            return false;
+          }
+          message = cookMessage + " Đã cất " + chosen.length + " món còn dư vào tủ lạnh.";
+        },
+      },
+    ],
+  });
+  dialog.addEventListener("close", () => goToPage(afterUrl, message));
 }

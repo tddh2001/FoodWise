@@ -86,6 +86,14 @@
   --color-tx-discarded-ink: #9A4A22;
   --color-tx-discarded-tint: #F8E6DA;
 
+  /* Ô ảnh món theo loại món (chỉ để trang trí, luôn có chữ loại món đi kèm) */
+  --color-dish-man: #EAD3C2;
+  --color-dish-man-ink: #8A4B26;
+  --color-dish-rau: #D6E8D3;
+  --color-dish-rau-ink: #2E6B3E;
+  --color-dish-canh: #F0E2B6;
+  --color-dish-canh-ink: #7A5A10;
+
   /* Chữ (tính bằng rem để theo cài đặt cỡ chữ của người dùng) */
   --font-family: "Be Vietnam Pro", system-ui, sans-serif;
   --font-size-display: 1.75rem;  /* 28px */

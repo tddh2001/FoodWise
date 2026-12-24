@@ -17,6 +17,7 @@ const LOGIC_FILES = [
   "src/features/recipes.js",
   "src/features/meal-plan.js",
   "src/features/family.js",
+  "src/features/custom-recipes.js",
   "src/features/backup.js",
   "src/features/sample-data.js",
 ];

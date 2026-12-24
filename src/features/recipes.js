@@ -23,18 +23,26 @@ const AVOID_OPTIONS = [
   { key: "dau-phong", label: "Đậu phộng", kind: "avoid" },
 ];
 
-// Sổ món ăn sau khi đọc từ tệp JSON
-const recipeBook = { ingredients: [], ingredientById: {}, recipes: [], recipeById: {} };
+// Sổ món ăn: món có sẵn (đọc từ tệp JSON) cộng món nhà mình tự thêm (lưu trên máy)
+const recipeBook = { ingredients: [], ingredientById: {}, recipes: [], recipeById: {}, base: null };
 
 // Nạp dữ liệu đã đọc từ hai tệp JSON vào sổ món ăn
 function setRecipeData(ingredientsJson, recipesJson) {
-  recipeBook.ingredients = ingredientsJson.ingredients;
-  recipeBook.recipes = recipesJson.recipes;
+  recipeBook.base = { ingredients: ingredientsJson.ingredients, recipes: recipesJson.recipes };
+  rebuildRecipeBook([], []);
+}
+
+// Dựng lại sổ món ăn từ món có sẵn cộng thêm nguyên liệu và món tự thêm
+function rebuildRecipeBook(extraIngredients, extraRecipes) {
+  recipeBook.ingredients = recipeBook.base.ingredients.concat(extraIngredients);
   recipeBook.ingredientById = {};
-  recipeBook.recipeById = {};
   for (const item of recipeBook.ingredients) {
     recipeBook.ingredientById[item.id] = item;
   }
+  // Bỏ qua món tự thêm nào trỏ tới nguyên liệu không còn (để app không bị lỗi)
+  const usable = extraRecipes.filter((recipe) => recipe.ingredients.every((line) => recipeBook.ingredientById[line.id]));
+  recipeBook.recipes = recipeBook.base.recipes.concat(usable);
+  recipeBook.recipeById = {};
   for (const recipe of recipeBook.recipes) {
     recipeBook.recipeById[recipe.id] = recipe;
   }
@@ -226,4 +234,86 @@ function recipeMatchesSearch(recipe, text) {
     return true;
   }
   return recipe.ingredients.some((line) => normalizeName(recipeBook.ingredientById[line.id].name).includes(search));
+}
+
+// ---------- Chủ đề món ăn (theo nguyên liệu chính) ----------
+
+// Mỗi chủ đề gom các món có nguyên liệu mang thẻ hoặc mã trong danh sách. Một món có thể thuộc nhiều chủ đề.
+// Gia vị không tính (nước mắm không làm món thành "món cá").
+const MEAT_TAGS = ["heo", "bo", "ga", "ca", "hai-san"];
+const RECIPE_TOPICS = [
+  { key: "ga", name: "Gà", tags: ["ga"] },
+  { key: "heo", name: "Heo", tags: ["heo"] },
+  { key: "bo", name: "Bò", tags: ["bo"] },
+  { key: "ca", name: "Cá", tags: ["ca"] },
+  { key: "hai-san", name: "Tôm & hải sản", tags: ["hai-san"] },
+  { key: "trung", name: "Trứng", tags: ["trung"] },
+  { key: "dau-nam", name: "Đậu phụ & nấm", ids: ["dau-phu", "nam"] },
+  { key: "khong-thit", name: "Không thịt, cá", noTags: MEAT_TAGS },
+];
+
+function findTopic(key) {
+  return RECIPE_TOPICS.find((topic) => topic.key === key) || null;
+}
+
+// Món có thuộc chủ đề không
+function recipeInTopic(recipe, topic) {
+  const lines = recipe.ingredients
+    .map((line) => recipeBook.ingredientById[line.id])
+    .filter((ingredient) => !ingredient.pantry);
+  const hasTag = (tags) => lines.some((ingredient) => ingredient.tags.some((tag) => tags.includes(tag)));
+  if (topic.noTags) {
+    return !hasTag(topic.noTags);
+  }
+  if (topic.ids) {
+    return lines.some((ingredient) => topic.ids.includes(ingredient.id));
+  }
+  return hasTag(topic.tags);
+}
+
+// ---------- Tạo món từ tủ lạnh ----------
+
+// Các nguyên liệu (không tính gia vị) đang có trong tủ, đồ sắp hết hạn đứng trước.
+// Trả về [{ ingredient, foods, urgent }]
+function getFridgeIngredients(data, today) {
+  const stock = getStockByIngredient(data, today);
+  const result = [];
+  for (const id of Object.keys(stock)) {
+    const ingredient = recipeBook.ingredientById[id];
+    if (!ingredient.pantry) {
+      result.push({ ingredient: ingredient, foods: stock[id].foods, urgent: stock[id].urgent });
+    }
+  }
+  result.sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.ingredient.name.localeCompare(b.ingredient.name, "vi"));
+  return result;
+}
+
+// Món nấu được từ các nguyên liệu đã chọn (chosenIds). Món phải dùng ít nhất 1 nguyên liệu đã chọn
+// và hợp khẩu vị cả nhà. Nguyên liệu không được chọn coi như phải mua.
+// Điểm xếp hạng: +10 mỗi nguyên liệu sắp hết hạn được dùng, +5 × tỉ lệ có sẵn, −2 mỗi nguyên liệu phải mua.
+// Trả về [{ recipe, check, uses: [tên nguyên liệu dùng từ tủ], score }]
+function suggestFromIngredients(data, chosenIds, today) {
+  const fullStock = getStockByIngredient(data, today);
+  const stock = {};
+  for (const id of chosenIds) {
+    if (fullStock[id]) {
+      stock[id] = fullStock[id];
+    }
+  }
+  const result = [];
+  for (const recipe of recipeBook.recipes) {
+    if (getRecipeConflicts(recipe, data.members).length > 0) {
+      continue;
+    }
+    const check = checkRecipe(recipe, stock, data.servings);
+    if (check.haveCount === 0) {
+      continue;
+    }
+    const usedItems = check.items.filter((item) => !item.pantry && item.have);
+    const urgentCount = usedItems.filter((item) => item.urgent).length;
+    const score = urgentCount * 10 + 5 * check.haveCount / check.total - 2 * check.missing.length;
+    result.push({ recipe: recipe, check: check, uses: usedItems.map((item) => item.ingredient.name), score: score });
+  }
+  result.sort((a, b) => b.score - a.score || a.recipe.name.localeCompare(b.recipe.name, "vi"));
+  return result;
 }

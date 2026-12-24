@@ -13,7 +13,7 @@
   <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
   <header class="mobile-header">
     <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    <a href="menu.html" class="button button-primary">Thực đơn</a>
+    <a href="recipe-form.html" class="button button-primary">+ Thêm món</a>
   </header>
 
   <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
@@ -21,36 +21,58 @@
 
   <main id="app" class="app-main">
     <div class="page">
-      <div class="page-title">
-        <h1>Món ăn</h1>
-        <p class="muted" id="book-count"></p>
+      <div class="page-header">
+        <div class="page-title">
+          <h1 id="page-heading">Món ăn</h1>
+          <p class="muted" id="book-count"></p>
+        </div>
+        <a href="recipe-form.html" class="button button-primary desktop-only"><span data-icon="add"></span><span>Thêm món</span></a>
+      </div>
+      <a href="recipes.html" class="button button-link" id="back-to-topics" hidden><span data-icon="arrow_back"></span><span>Tất cả chủ đề</span></a>
+
+      <div class="field">
+        <label for="search-input" class="visually-hidden">Tìm món hoặc nguyên liệu</label>
+        <div class="search-box">
+          <span data-icon="search"></span>
+          <input type="search" id="search-input" class="input" autocomplete="off" placeholder="Tìm món hoặc nguyên liệu (vd: gà, trứng)">
+        </div>
       </div>
 
-      <div class="section" id="filters">
-        <div class="field">
-          <label for="search-input">Tìm món hoặc nguyên liệu</label>
-          <div class="search-box">
-            <span data-icon="search"></span>
-            <input type="search" id="search-input" class="input" autocomplete="off" placeholder="Ví dụ: trứng, canh chua">
-          </div>
-        </div>
-        <!-- Loại món -->
-        <div class="chip-list" role="radiogroup" aria-label="Loại món">
-          <label class="chip"><input type="radio" name="type" value="" checked>Tất cả</label>
-          <label class="chip"><input type="radio" name="type" value="man">Món mặn</label>
-          <label class="chip"><input type="radio" name="type" value="rau">Món rau</label>
-          <label class="chip"><input type="radio" name="type" value="canh">Món canh</label>
-        </div>
-        <!-- Lọc thêm, bật/tắt từng cái -->
-        <div class="chip-list" aria-label="Lọc thêm">
+      <!-- Trang chủ đề: hiện khi chưa tìm và chưa chọn chủ đề -->
+      <div class="section" id="browse-area">
+        <section class="section" id="favorite-section" hidden>
+          <h2 class="card-title"><span data-icon="favorite_filled"></span> Cả nhà thích</h2>
+          <ul class="h-scroll" id="favorite-row"></ul>
+        </section>
+        <section class="section" id="own-section" hidden>
+          <h2 class="card-title">Món nhà mình</h2>
+          <ul class="h-scroll" id="own-row"></ul>
+        </section>
+        <section class="section">
+          <h2 class="card-title">Nấu từ tủ lạnh</h2>
+          <ul class="topic-grid" id="fridge-grid"></ul>
+        </section>
+        <section class="section">
+          <h2 class="card-title">Theo nguyên liệu chính</h2>
+          <ul class="topic-grid" id="topic-grid"></ul>
+        </section>
+        <section class="section">
+          <h2 class="card-title">Theo loại món</h2>
+          <ul class="topic-grid" id="type-grid"></ul>
+        </section>
+      </div>
+
+      <!-- Danh sách món: khi tìm hoặc khi đã chọn một chủ đề -->
+      <div class="section" id="list-view" hidden>
+        <div class="chip-list" id="filters" aria-label="Lọc thêm">
           <label class="chip"><input type="checkbox" id="suggest-filter">Nấu được từ tủ lạnh</label>
           <label class="chip"><input type="checkbox" id="favorite-filter">Cả nhà thích</label>
           <label class="chip"><input type="checkbox" id="family-filter">Hợp khẩu vị cả nhà</label>
+          <label class="chip"><input type="checkbox" id="own-filter">Món nhà mình</label>
         </div>
+        <p class="muted" id="result-count" aria-live="polite"></p>
+        <ul class="recipe-grid" id="recipe-list"></ul>
       </div>
-
-      <p class="muted" id="result-count" aria-live="polite"></p>
-      <ul class="recipe-grid" id="recipe-list"></ul>
     </div>
   </main>
 
@@ -71,6 +93,7 @@
   <script src="features/recipes.js"></script>
   <script src="features/meal-plan.js"></script>
   <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -85,23 +108,87 @@
     const suggestFilter = document.getElementById("suggest-filter");
     const favoriteFilter = document.getElementById("favorite-filter");
     const familyFilter = document.getElementById("family-filter");
+    const ownFilter = document.getElementById("own-filter");
+    // Chủ đề đang chọn (từ địa chỉ): ?chu-de=ga hoặc ?loai=man
+    let topic = null;
+    let type = "";
 
-    // Lấy danh sách món theo các bộ lọc đang chọn
+    function topicUrl(key) {
+      return "recipes.html?chu-de=" + key;
+    }
+
+    // Một ô chủ đề: tên + số món (hoặc số nguyên liệu). Ô chưa có gì thì mờ đi.
+    function topicTile(name, count, href, kind, unitWord) {
+      const word = unitWord || "món";
+      return el("li", {},
+        el("a", { class: "topic-tile " + kind + (count === 0 ? " empty" : ""), href: href },
+          el("span", { text: name }),
+          el("span", { class: "meta", text: count === 0 ? "Chưa có " + word : count + " " + word })));
+    }
+
+    // Một thẻ nhỏ trong hàng cuộn ngang
+    function miniCard(recipe) {
+      return el("li", {},
+        el("div", { class: "mini-card" },
+          dishThumb(recipe),
+          el("a", { class: "dish-name", href: recipeDetailUrl(recipe.id), text: recipe.name })));
+    }
+
+    // Trang chủ đề: Cả nhà thích, Món nhà mình, Nấu từ tủ lạnh, theo nguyên liệu chính, theo loại món
+    function renderBrowse() {
+      const sortByName = (list) => list.slice().sort((a, b) => a.name.localeCompare(b.name, "vi"));
+      const favorites = sortByName(recipeBook.recipes.filter((recipe) => isFavorite(appData, recipe.id)));
+      document.getElementById("favorite-section").hidden = favorites.length === 0;
+      document.getElementById("favorite-row").append(...favorites.map(miniCard));
+      const own = sortByName(recipeBook.recipes.filter((recipe) => isCustomRecipe(recipe.id)));
+      document.getElementById("own-section").hidden = own.length === 0;
+      document.getElementById("own-row").append(...own.map(miniCard));
+
+      const fridgeCount = suggestRecipes(appData, todayString()).length;
+      document.getElementById("fridge-grid").append(
+        topicTile("Dùng đồ trong tủ", fridgeCount, "recipes.html?goi-y=1", "fridge"),
+        topicTile("Chọn nguyên liệu", getFridgeIngredients(appData, todayString()).length, "fridge-cook.html", "fridge", "nguyên liệu"),
+      );
+
+      for (const item of RECIPE_TOPICS) {
+        const count = recipeBook.recipes.filter((recipe) => recipeInTopic(recipe, item)).length;
+        document.getElementById("topic-grid").appendChild(topicTile(item.name, count, topicUrl(item.key), ""));
+      }
+      for (const key of Object.keys(RECIPE_TYPES)) {
+        const count = recipeBook.recipes.filter((recipe) => recipe.type === key).length;
+        document.getElementById("type-grid").appendChild(topicTile(RECIPE_TYPES[key], count, "recipes.html?loai=" + key, "type"));
+      }
+    }
+
+    // Lấy danh sách món theo chủ đề, ô tìm và các bộ lọc đang chọn
     function getShownRecipes(today) {
-      const type = document.querySelector("input[name=type]:checked").value;
       // "Nấu được từ tủ lạnh": dùng thứ tự gợi ý (món dùng đồ sắp hết hạn, thiếu ít nguyên liệu đứng trước)
       let list = suggestFilter.checked
         ? suggestRecipes(appData, today).map((item) => item.recipe)
         : recipeBook.recipes.slice().sort((a, b) => a.name.localeCompare(b.name, "vi"));
       list = list.filter((recipe) =>
-        (type === "" || recipe.type === type)
+        (!topic || recipeInTopic(recipe, topic))
+        && (type === "" || recipe.type === type)
         && recipeMatchesSearch(recipe, searchInput.value)
         && (!favoriteFilter.checked || isFavorite(appData, recipe.id))
-        && (!familyFilter.checked || getRecipeConflicts(recipe, appData.members).length === 0));
+        && (!familyFilter.checked || getRecipeConflicts(recipe, appData.members).length === 0)
+        && (!ownFilter.checked || isCustomRecipe(recipe.id)));
       return list;
     }
 
+    // Đang ở chủ đề / đang tìm / đang lọc thì hiện danh sách, không thì hiện trang chủ đề
+    function isListMode() {
+      return Boolean(topic || type || searchInput.value.trim()
+        || suggestFilter.checked || favoriteFilter.checked || familyFilter.checked || ownFilter.checked);
+    }
+
     function renderRecipes() {
+      const listMode = isListMode();
+      document.getElementById("browse-area").hidden = listMode;
+      document.getElementById("list-view").hidden = !listMode;
+      if (!listMode) {
+        return;
+      }
       const today = todayString();
       const stock = getStockByIngredient(appData, today);
       const list = document.getElementById("recipe-list");
@@ -126,18 +213,30 @@
       suggestFilter.checked = getQueryParam("goi-y") === "1";
       loadRecipeBook().then((loaded) => {
         if (!loaded) {
-          document.getElementById("filters").hidden = true;
-          document.getElementById("recipe-list").replaceWith(recipeLoadError());
+          document.getElementById("browse-area").replaceWith(recipeLoadError());
           return;
         }
+        topic = findTopic(getQueryParam("chu-de"));
+        type = RECIPE_TYPES[getQueryParam("loai")] ? getQueryParam("loai") : "";
+        const title = topic ? topic.name : type ? RECIPE_TYPES[type] : suggestFilter.checked ? "Nấu được từ tủ lạnh" : "";
+        if (title) {
+          document.getElementById("page-heading").textContent = title;
+          document.title = title + " · FoodWise";
+          document.getElementById("back-to-topics").hidden = false;
+        }
         document.getElementById("book-count").textContent =
-          recipeBook.recipes.length + " món · " + appData.favorites.length + " món cả nhà thích · tính cho " + appData.servings + " người";
+          recipeBook.recipes.length + " món · " + favoriteCount() + " món cả nhà thích · tính cho " + appData.servings + " người";
+        renderBrowse();
         searchInput.addEventListener("input", renderRecipes);
-        for (const input of document.querySelectorAll("#filters input[type=radio], #filters input[type=checkbox]")) {
+        for (const input of document.querySelectorAll("#filters input")) {
           input.addEventListener("change", renderRecipes);
         }
         renderRecipes();
       });
+    }
+
+    function favoriteCount() {
+      return recipeBook.recipes.filter((recipe) => isFavorite(appData, recipe.id)).length;
     }
   </script>
 </body>

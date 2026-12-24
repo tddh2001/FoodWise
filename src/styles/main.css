@@ -2288,3 +2288,840 @@ details.more > .details-body {
   max-height: 50vh;
   overflow-y: auto;
 }
+
+/* Biểu mẫu món ăn: mỗi dòng nguyên liệu là một nhóm ô */
+.ingredient-input {
+  gap: var(--space-2);
+}
+
+/* Dòng cộng cuối bảng */
+.data-table tfoot th,
+.data-table tfoot td {
+  border-bottom: none;
+  background: var(--color-surface-sunken);
+}
+
+/* =====================================================================
+   Thẻ món, tủ lạnh − / +, chủ đề món, đi chợ
+   ===================================================================== */
+
+/* Số nhỏ trên mục điều hướng (số món còn phải mua ở Đi chợ) */
+.main-nav li a {
+  position: relative;
+}
+
+.nav-badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 4px);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-status-today-fill);
+  color: var(--color-ink-on-fill);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+  line-height: 20px;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .nav-badge {
+    position: static;
+    margin-left: auto;
+  }
+}
+
+/* Điện thoại: mục đang chọn có biểu tượng nằm trong viên nền xanh nhạt */
+@media (max-width: 767px) {
+  .main-nav li a[aria-current="page"] {
+    border-top-color: transparent;
+  }
+
+  .main-nav li a .icon {
+    width: 48px;
+    height: 28px;
+    padding: 2px 12px;
+    border-radius: var(--radius-full);
+    transition: background var(--motion-fast);
+  }
+
+  .main-nav li a[aria-current="page"] .icon {
+    background: var(--color-primary-tint);
+  }
+}
+
+/* Ô ảnh món: màu theo loại món, có biểu tượng bát (chỉ trang trí) */
+.dish-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+.dish-thumb .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.dish-thumb.man { background: var(--color-dish-man); color: var(--color-dish-man-ink); }
+.dish-thumb.rau { background: var(--color-dish-rau); color: var(--color-dish-rau-ink); }
+.dish-thumb.canh { background: var(--color-dish-canh); color: var(--color-dish-canh-ink); }
+
+.dish-thumb.small {
+  width: 56px;
+  height: 56px;
+}
+
+.dish-thumb.small .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.dish-thumb.hero {
+  width: 100%;
+  height: 140px;
+  border-radius: var(--radius-lg);
+}
+
+.dish-thumb.hero .icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* Thẻ món: ô ảnh · chữ · nút vuông. Chạm vào thẻ (tên món) để mở chi tiết. */
+.dish-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dish-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.dish-card.extra {
+  border: 2px solid var(--color-primary);
+}
+
+.dish-card.cooked {
+  background: var(--color-surface-sunken);
+}
+
+.dish-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dish-slot {
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+}
+
+.dish-slot.man { color: var(--color-dish-man-ink); }
+.dish-slot.rau { color: var(--color-dish-rau-ink); }
+.dish-slot.canh { color: var(--color-dish-canh-ink); }
+
+.dish-name {
+  color: var(--color-ink-primary);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  text-decoration: none;
+}
+
+/* Cả thẻ bấm được nhờ lớp phủ của đường dẫn tên món */
+.dish-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.dish-name:focus-visible {
+  outline: none;
+}
+
+.dish-name:focus-visible::after {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+.dish-sub {
+  color: var(--color-ink-secondary);
+  font-size: var(--font-size-meta);
+}
+
+.dish-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dish-note .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.dish-note.ok { color: var(--color-primary-strong); }
+.dish-note.buy { color: var(--color-ink-secondary); font-weight: var(--font-weight-regular); }
+.dish-note.urgent { color: var(--color-status-soon-ink); }
+
+/* Nút vuông (Đổi, Bỏ, Thêm, −, +) nằm trên lớp phủ của đường dẫn */
+.square-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--color-primary-tint);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.square-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.square-button.neutral {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-secondary);
+}
+
+.square-button.round {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+}
+
+/* Nút viền nét đứt "+ Thêm món cho hôm nay" */
+.dashed-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 52px;
+  border: 1.5px dashed var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-primary-strong);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Nút lớn, ví dụ "Danh sách đi chợ · còn 14 món" và "Tạo món từ 4 nguyên liệu" */
+.cta-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-ink-on-fill);
+  font: inherit;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cta-button.warm {
+  background: var(--color-status-today-fill);
+}
+
+.cta-button .cta-note {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Thanh nút dính ở cạnh dưới, nằm ngay trên thanh điều hướng của điện thoại */
+.sticky-bottom {
+  position: sticky;
+  bottom: 72px;
+  z-index: 5;
+  padding: var(--space-3) 0 var(--space-2);
+  background: linear-gradient(to bottom, transparent, var(--color-surface-base) 25%);
+}
+
+@media (min-width: 768px) {
+  .sticky-bottom {
+    bottom: 0;
+  }
+}
+
+.sticky-bottom .button-pair {
+  margin: 0;
+}
+
+/* Tiêu đề nhóm viết hoa nhỏ, số bên phải: "NÊN DÙNG SỚM · 3", "2/4 đã mua" */
+.group-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.group-heading.urgent {
+  color: var(--color-status-soon-ink);
+}
+
+.group-heading .group-count {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Danh sách nằm trong một thẻ, các dòng cách nhau bằng đường kẻ */
+.list-card {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  list-style: none;
+}
+
+.list-card > li + li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Dòng tủ lạnh: tên + ngày bên trái, nút − số lượng + bên phải */
+.fridge-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.fridge-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fridge-name {
+  color: var(--color-ink-primary);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.fridge-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.fridge-date {
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-semibold);
+}
+
+.fridge-date.overdue { color: var(--color-status-overdue-fill); }
+.fridge-date.today,
+.fridge-date.soon { color: var(--color-status-today-fill); }
+.fridge-date.upcoming,
+.fridge-date.plenty,
+.fridge-date.untracked {
+  color: var(--color-ink-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.qty-stepper {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.qty-stepper .square-button {
+  width: 40px;
+  height: 40px;
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-primary);
+}
+
+.qty-value {
+  min-width: 60px;
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .fridge-row {
+    flex-wrap: wrap;
+  }
+
+  .fridge-text {
+    flex-basis: 100%;
+  }
+
+  .qty-stepper {
+    margin-left: auto;
+  }
+}
+
+/* Viên chọn có dấu ✓ (chọn nguyên liệu khi tạo món từ tủ lạnh) */
+.pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pick-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  color: var(--color-ink-secondary);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.pick-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pick-chip .icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+}
+
+.pick-chip:has(input:checked) {
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-strong);
+}
+
+.pick-chip:has(input:checked) .icon {
+  display: inline-block;
+}
+
+.pick-chip:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Thẻ gợi ý món (Tạo món từ tủ lạnh) */
+.suggest-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.suggest-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.uses-text {
+  margin: 0;
+  color: var(--color-primary-strong);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Hàng cuộn ngang (Cả nhà thích, Món nhà mình) */
+.h-scroll {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.h-scroll > li {
+  flex: 0 0 148px;
+  scroll-snap-align: start;
+}
+
+.mini-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.mini-card .dish-thumb {
+  width: 100%;
+  height: 72px;
+  border-radius: 0;
+}
+
+.mini-card .dish-name {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  font-size: var(--font-size-body);
+}
+
+/* Ô chủ đề: tên + số món */
+.topic-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .topic-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.topic-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 76px;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-dish-man);
+  color: var(--color-ink-primary);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  text-decoration: none;
+}
+
+.topic-tile.type { background: var(--color-dish-canh); }
+.topic-tile.fridge { background: var(--color-dish-rau); }
+
+.topic-tile:hover {
+  border-color: var(--color-primary);
+}
+
+.topic-tile.empty {
+  opacity: 0.55;
+}
+
+.topic-tile .meta {
+  color: var(--color-ink-secondary);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-regular);
+}
+
+/* Số lớn kiểu "9 / 23 đã mua" và "còn 14 món" */
+.big-progress {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.big-progress strong {
+  font-size: var(--font-size-title);
+}
+
+.left-text {
+  color: var(--color-status-today-fill);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Bộ lọc hai nửa trong một khung nền (Tất cả / Còn phải mua) */
+.segment-box {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.segment-box label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-secondary);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  cursor: pointer;
+}
+
+.segment-box input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segment-box label:has(input:checked) {
+  background: var(--color-surface-raised);
+  color: var(--color-ink-primary);
+  box-shadow: var(--shadow-raised);
+}
+
+.segment-box label:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+/* Dòng đi chợ trong thẻ danh sách */
+.list-card .check-row {
+  padding: var(--space-3) var(--space-4);
+}
+
+.list-card .check-row.done {
+  background: var(--color-primary-tint);
+}
+
+.list-card .store-link {
+  padding: 0 var(--space-4) var(--space-2) 52px;
+  background: var(--color-primary-tint);
+}
+
+/* Ô "Công thức chuẩn / Đang nấu cho" ở chi tiết món */
+.serving-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.serving-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-meta);
+}
+
+.serving-box strong {
+  font-size: var(--font-size-body);
+}
+
+.serving-box.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-tint);
+}
+
+/* Bước làm đánh số trong vòng tròn xanh */
+.round-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.round-steps li {
+  display: flex;
+  gap: var(--space-3);
+  counter-increment: step;
+}
+
+.round-steps li::before {
+  content: counter(step);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-strong);
+  color: var(--color-ink-on-fill);
+  font-size: var(--font-size-meta);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Dòng tiêu đề ngày: "Thứ Sáu, 9/10" bên trái, "4 người" bên phải */
+.day-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.day-header h2 {
+  margin: 0;
+}
+
+.day-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-secondary);
+  font-size: var(--font-size-meta);
+  text-decoration: none;
+}
+
+.day-header a .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Dải 7 ngày: ngày đang chọn là ô xanh đậm, các ngày khác không viền */
+.day-strip .day-pill {
+  border-color: transparent;
+  background: transparent;
+}
+
+.day-strip .day-pill.today {
+  border-color: var(--color-primary);
+}
+
+.day-strip .day-pill[aria-current="date"] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-strong);
+  color: var(--color-ink-on-fill);
+}
+
+.day-strip .day-pill strong {
+  font-size: var(--font-size-heading);
+}
+
+fieldset.pick-area {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+fieldset.pick-area legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: 0;
+}
+
+.pick-area .pick-list {
+  clear: both;
+}
+
+/* Hộp thoại thêm món: danh sách cuộn trong hộp thoại */
+.add-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.choice:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.choice .page-title {
+  flex: 1;
+  text-align: left;
+}
+
+/* Nguyên liệu ở chi tiết món: tên + nhãn bên trái, lượng bên phải */
+.list-card .ingredient-row {
+  padding: var(--space-3) var(--space-4);
+}
+
+.ingredient-row .amount {
+  white-space: nowrap;
+}
+
+.ingredient-row .page-title {
+  align-items: flex-start;
+}
+
+#hero-area .dish-thumb.hero {
+  max-height: 160px;
+}
+
+/* Ẩn khỏi màn hình nhưng trình đọc màn hình vẫn đọc */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.card-title .icon {
+  color: var(--color-dish-man-ink);
+  vertical-align: -4px;
+}
+
+/* Tiêu đề tuần ở Thực đơn: vừa một dòng trên điện thoại */
+.week-title h1 {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-tight);
+}

@@ -14,7 +14,6 @@
   <!-- Thanh trên cùng (chỉ hiện trên điện thoại) -->
   <header class="mobile-header">
     <a href="index.html" class="logo" aria-label="FoodWise, về Tổng quan"><span data-icon="nutrition"></span><span>FoodWise</span></a>
-    <a href="shopping.html" class="button button-primary shopping-link"><span data-icon="shopping_cart"></span><span>Đi chợ</span></a>
   </header>
 
   <!-- Điều hướng chính: page.js tự vẽ (xem NAV_ITEMS). data-active = mục đang chọn. -->
@@ -22,22 +21,14 @@
 
   <main id="app" class="app-main">
     <div class="page" id="menu-page">
-      <div class="page-header">
-        <div class="page-title">
-          <h1>Thực đơn</h1>
-          <p class="muted"><span id="servings-text"></span> · <a href="family.html">đổi số người, khẩu vị</a></p>
-        </div>
-        <a href="shopping.html" class="button button-primary desktop-only shopping-link"><span data-icon="shopping_cart"></span><span>Danh sách đi chợ</span></a>
-      </div>
-
-      <!-- Chọn tuần -->
+      <!-- Chọn tuần: tuần trước · "Thực đơn tuần 21/12 – 27/12" · tuần sau -->
       <div class="week-nav">
-        <a class="button" id="prev-week" aria-label="Tuần trước"><span data-icon="chevron_left"></span></a>
+        <a class="button button-text" id="prev-week" aria-label="Tuần trước"><span data-icon="chevron_left"></span></a>
         <div class="week-title">
-          <h2 id="week-title"></h2>
+          <h1 id="week-title">Thực đơn tuần</h1>
           <p class="meta" id="week-label"></p>
         </div>
-        <a class="button" id="next-week" aria-label="Tuần sau"><span data-icon="chevron_right"></span></a>
+        <a class="button button-text" id="next-week" aria-label="Tuần sau"><span data-icon="chevron_right"></span></a>
       </div>
 
       <!-- 7 ngày trong tuần -->
@@ -45,17 +36,25 @@
 
       <!-- Món của ngày đang chọn -->
       <section class="section" id="day-area" aria-labelledby="day-title">
-        <h2 id="day-title"></h2>
-        <div class="section" id="meal-list"></div>
-        <button type="button" class="button" id="add-meal-button"><span data-icon="add"></span><span>Thêm món cho ngày này</span></button>
+        <div class="day-header">
+          <h2 id="day-title"></h2>
+          <a href="family.html" id="servings-link"><span data-icon="group"></span><span id="servings-text"></span></a>
+        </div>
+        <ul class="dish-list" id="meal-list"></ul>
+        <button type="button" class="dashed-button" id="add-meal-button"><span data-icon="add"></span><span id="add-meal-text">Thêm món cho ngày này</span></button>
+        <a href="shopping.html" class="cta-button warm shopping-link" id="shopping-cta" hidden>
+          <span data-icon="shopping_cart"></span><span>Danh sách đi chợ</span><span class="cta-note" id="shopping-note"></span>
+        </a>
       </section>
 
-      <!-- Tạo / tạo lại thực đơn cả tuần -->
-      <section class="card" id="generate-card">
-        <h2 class="card-title" id="generate-title">Tạo thực đơn tuần</h2>
-        <p class="muted">7 ngày, mỗi ngày món mặn, rau, canh. Tránh món cả nhà kiêng, ưu tiên món dùng đồ đang có trong tủ lạnh, nhất là đồ sắp hết hạn.</p>
+      <!-- Tạo thực đơn cả tuần (tuần chưa có thực đơn) -->
+      <section class="card" id="generate-card" hidden>
+        <h2 class="card-title">Tuần này chưa có thực đơn</h2>
+        <p class="muted">Bấm một lần là có 7 ngày, mỗi ngày món mặn, rau, canh. Tránh món cả nhà kiêng, ưu tiên món dùng đồ đang có trong tủ lạnh, nhất là đồ sắp hết hạn.</p>
         <button type="button" class="button button-primary" id="generate-button"><span data-icon="restaurant_menu"></span><span>Tạo thực đơn tuần</span></button>
       </section>
+      <!-- Tuần đã có thực đơn: tạo lại nằm cuối trang, ít nổi bật -->
+      <button type="button" class="button button-text" id="regenerate-button" hidden><span data-icon="restaurant_menu"></span><span>Tạo lại thực đơn cả tuần</span></button>
     </div>
   </main>
 
@@ -76,6 +75,7 @@
   <script src="features/recipes.js"></script>
   <script src="features/meal-plan.js"></script>
   <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -87,6 +87,7 @@
   <!-- Code riêng của trang Thực đơn -->
   <script>
     const SLOT_LABELS = { man: "MÓN MẶN", rau: "MÓN RAU", canh: "MÓN CANH" };
+    const WEEK_DAY_NAMES = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
     const today = todayString();
     let weekStart = startOfWeek(today);
     let selectedDate = today;
@@ -95,9 +96,20 @@
       return "menu.html?tuan=" + week + "&ngay=" + date;
     }
 
+    // Chi tiết món trong thực đơn: mở trang món kèm ngày và mã bữa (để nấu, sửa nguyên liệu, bỏ)
+    function mealDetailUrl(meal) {
+      return recipeDetailUrl(meal.recipeId) + "&ngay=" + selectedDate + "&mon=" + encodeURIComponent(meal.id);
+    }
+
+    // "Thứ Sáu, 24/12"
+    function longDayName(date) {
+      const parts = date.split("-").map(Number);
+      return WEEK_DAY_NAMES[new Date(parts[0], parts[1] - 1, parts[2]).getDay()] + ", " + formatShortDate(date);
+    }
+
     // Đầu trang: tuần đang xem, nút tuần trước / tuần sau
     function renderWeekHeader() {
-      document.getElementById("week-title").textContent = formatRange(weekStart, addDays(weekStart, 6));
+      document.getElementById("week-title").textContent = "Thực đơn tuần " + formatShortDate(weekStart) + " – " + formatShortDate(addDays(weekStart, 6));
       const thisWeek = startOfWeek(today);
       const diff = daysBetween(thisWeek, weekStart) / 7;
       document.getElementById("week-label").textContent =
@@ -125,53 +137,66 @@
       }
     }
 
-    // Một món trong ngày: loại món, tên, tủ lạnh có đủ không, các nút
+    // Một dòng ghi chú nhỏ dưới tên món: đã nấu / đủ nguyên liệu / cần mua
+    function mealNote(meal, check) {
+      if (meal.cooked) {
+        return el("span", { class: "dish-note ok" }, icon("task_alt"), "Đã nấu");
+      }
+      if (check.missing.length === 0) {
+        return el("span", { class: "dish-note ok" }, icon("check_circle"), "Đủ nguyên liệu trong tủ");
+      }
+      return el("span", { class: "dish-note buy", text: "Cần mua: " + check.missing.join(", ") });
+    }
+
+    // Một món trong ngày: ô ảnh, loại món, tên, nguyên liệu chính, nút Đổi (món thêm thì nút Bỏ).
+    // Chạm vào thẻ để mở chi tiết: ở đó có Đã nấu, Sửa nguyên liệu, Bỏ khỏi thực đơn.
     function mealCard(meal, stock) {
       const recipe = findRecipe(meal.recipeId);
       if (!recipe) {
         return null;
       }
-      const check = checkRecipe(recipe, stock, appData.servings);
-      const label = meal.slot === "them" ? "MÓN THÊM · " + RECIPE_TYPES[recipe.type].toUpperCase() : SLOT_LABELS[meal.slot];
-      const cookButton = button("Đã nấu", "skillet", { class: "button button-outline" });
-      cookButton.addEventListener("click", () => confirmCook(recipe, () => {
-        findMeal(appData, selectedDate, meal.id).cooked = true;
-      }, menuUrl(weekStart, selectedDate)));
-      const swapButton = button("Đổi món", "swap_horiz", { class: "button" });
-      swapButton.addEventListener("click", () => showSwapDialog(meal, recipe));
-      const removeButton = button("Bỏ", "close", { class: "button button-text", "aria-label": "Bỏ " + recipe.name + " khỏi ngày này" });
-      removeButton.addEventListener("click", () => {
-        if (commitChange(() => removeMeal(appData, selectedDate, meal.id))) {
-          goToPage(menuUrl(weekStart, selectedDate), "Đã bỏ " + recipe.name + " khỏi thực đơn.");
-        } else {
-          showSaveErrorDialog();
-        }
-      });
-      return el("article", { class: "card meal-card" + (meal.slot === "them" ? " extra" : "") + (meal.cooked ? " cooked" : "") },
-        el("span", { class: "meal-slot", text: label }),
-        el("a", { class: "alert-name", href: recipeDetailUrl(recipe.id), text: recipe.name }),
-        el("div", { class: "tag-row" },
-          meal.cooked ? el("span", { class: "tag ok" }, icon("task_alt"), "Đã nấu") : null,
-          check.missing.length === 0
-            ? el("span", { class: "tag ok", text: "Đủ nguyên liệu trong tủ" })
-            : el("span", { class: "tag", text: "Cần mua: " + check.missing.join(", ") }),
-          check.usesUrgent ? el("span", { class: "tag urgent", text: "Dùng đồ sắp hết hạn" }) : null,
+      // Bữa đã chỉnh nguyên liệu thì kiểm tra tủ lạnh theo nguyên liệu đã chỉnh
+      const mealRecipe = getMealRecipe(appData, meal);
+      const check = checkRecipe(mealRecipe, stock, appData.servings);
+      const isExtra = meal.slot === "them";
+      let sideButton;
+      if (isExtra) {
+        sideButton = button("", "close", { class: "square-button neutral", "aria-label": "Bỏ " + recipe.name + " khỏi ngày này" });
+        sideButton.addEventListener("click", () => removeMealNow(meal, recipe));
+      } else {
+        sideButton = button("", "swap_horiz", { class: "square-button", "aria-label": "Đổi " + recipe.name });
+        sideButton.addEventListener("click", () => showSwapDialog(meal, recipe));
+      }
+      return el("li", { class: "dish-card" + (isExtra ? " extra" : "") + (meal.cooked ? " cooked" : "") },
+        dishThumb(recipe),
+        el("div", { class: "dish-text" },
+          el("span", { class: "dish-slot " + recipe.type, text: isExtra ? "MÓN THÊM · " + RECIPE_TYPES[recipe.type].toUpperCase() : SLOT_LABELS[meal.slot] }),
+          el("a", { class: "dish-name", href: mealDetailUrl(meal), text: recipe.name }),
+          el("span", { class: "dish-sub", text: mainIngredientsText(mealRecipe) }),
+          mealNote(meal, check),
+          check.usesUrgent && !meal.cooked ? el("span", { class: "dish-note urgent" }, icon("hourglass_bottom"), "Dùng đồ sắp hết hạn") : null,
+          meal.ingredients ? el("span", { class: "dish-note ok" }, icon("edit"), "Đã chỉnh nguyên liệu") : null,
         ),
-        el("div", { class: "meal-actions" }, meal.cooked ? null : cookButton, swapButton, removeButton),
+        sideButton,
       );
+    }
+
+    function removeMealNow(meal, recipe) {
+      if (commitChange(() => removeMeal(appData, selectedDate, meal.id))) {
+        goToPage(menuUrl(weekStart, selectedDate), "Đã bỏ " + recipe.name + " khỏi thực đơn.");
+      } else {
+        showSaveErrorDialog();
+      }
     }
 
     // Món của ngày đang chọn
     function renderDay() {
-      const parts = selectedDate.split("-").map(Number);
-      const weekDayNames = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-      const dayName = weekDayNames[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
-      document.getElementById("day-title").textContent =
-        dayName + ", " + formatDate(selectedDate) + (selectedDate === today ? " · Hôm nay" : "");
+      document.getElementById("day-title").textContent = longDayName(selectedDate) + (selectedDate === today ? " · Hôm nay" : "");
+      document.getElementById("add-meal-text").textContent = selectedDate === today ? "Thêm món cho hôm nay" : "Thêm món cho ngày này";
       const list = document.getElementById("meal-list");
       const meals = getDayMeals(appData, selectedDate);
       if (meals.length === 0) {
-        list.appendChild(el("p", { class: "muted", text: "Ngày này chưa có món nào." }));
+        list.appendChild(el("li", { class: "muted", text: "Ngày này chưa có món nào." }));
         return;
       }
       const stock = getStockByIngredient(appData, today);
@@ -185,7 +210,18 @@
       }
     }
 
-    // Hộp thoại đổi món: món cùng loại chưa có trong tuần đứng trước
+    // Nút lớn "Danh sách đi chợ · còn N món"
+    function renderShoppingButton() {
+      if (!weekHasMenu(appData, weekStart)) {
+        return;
+      }
+      const items = buildShoppingList(appData, weekStart, today);
+      const left = items.filter((item) => !isBought(appData, weekStart, item.key)).length;
+      document.getElementById("shopping-note").textContent = items.length === 0 ? "· tủ đã đủ" : left === 0 ? "· đã mua đủ" : "· còn " + left + " món";
+      document.getElementById("shopping-cta").hidden = false;
+    }
+
+    // Hộp thoại đổi món: chạm một món là đổi ngay. Món cùng loại chưa có trong tuần đứng trước.
     function showSwapDialog(meal, recipe) {
       const options = getSwapOptions(appData, weekStart, meal.slot === "them" ? recipe.type : meal.slot, recipe.id);
       const choose = (newRecipe) => {
@@ -197,11 +233,12 @@
       };
       const optionButton = (item, note) => {
         const choice = el("button", { type: "button", class: "choice" },
-          el("span", { class: "page-title" }, el("strong", { text: item.name }), note ? el("span", { class: "meta", text: note }) : null));
+          el("span", { class: "page-title" }, el("strong", { text: item.name }),
+            el("span", { class: "meta", text: note || mainIngredientsText(item) })));
         choice.addEventListener("click", () => choose(item));
         return choice;
       };
-      const list = el("div", { class: "choice-list" },
+      const list = el("div", { class: "choice-list add-list" },
         options.unused.length ? el("p", { class: "meal-slot", text: "CHƯA CÓ TRONG TUẦN · " + options.unused.length + " MÓN" }) : null,
         options.unused.map((item) => optionButton(item, "")),
         options.used.length ? el("p", { class: "meal-slot", text: "ĐÃ CÓ TRONG TUẦN · VẪN CHỌN ĐƯỢC" }) : null,
@@ -215,7 +252,7 @@
       });
     }
 
-    // Hộp thoại thêm món: gợi ý từ tủ lạnh trước, hoặc chọn bất kỳ món nào
+    // Hộp thoại thêm món, 3 thẻ: Từ tủ lạnh · Cả nhà thích · Tất cả món. Chạm một dòng là thêm ngay.
     function showAddDialog() {
       const add = (recipe) => {
         if (commitChange(() => addMealToDay(appData, selectedDate, recipe.id))) {
@@ -224,30 +261,52 @@
           showSaveErrorDialog();
         }
       };
-      const suggestions = suggestRecipes(appData, today).slice(0, 5);
-      const list = el("div", { class: "choice-list" },
-        suggestions.length ? el("p", { class: "meal-slot", text: "GỢI Ý TỪ TỦ LẠNH" }) : null,
-        suggestions.map((item) => {
-          const note = item.check.missing.length === 0 ? "Đủ nguyên liệu" : "Cần mua: " + item.check.missing.join(", ");
-          const choice = el("button", { type: "button", class: "choice" },
-            el("span", { class: "page-title" }, el("strong", { text: item.recipe.name }), el("span", { class: "meta", text: note })));
-          choice.addEventListener("click", () => add(item.recipe));
-          return choice;
-        }),
-      );
-      const select = el("select", { class: "input", "aria-label": "Chọn món" });
-      for (const recipe of recipeBook.recipes.slice().sort((a, b) => a.name.localeCompare(b.name, "vi"))) {
-        const conflicts = getRecipeConflicts(recipe, appData.members);
-        select.appendChild(el("option", { value: recipe.id, text: recipe.name + (conflicts.length ? " (không hợp khẩu vị)" : "") }));
+      const dayRecipeIds = getDayMeals(appData, selectedDate).map((meal) => meal.recipeId);
+      const choiceRow = (recipe, note) => {
+        const already = dayRecipeIds.includes(recipe.id);
+        const choice = el("button", { type: "button", class: "choice", disabled: already },
+          el("span", { class: "page-title" }, el("strong", { text: recipe.name }),
+            el("span", { class: "meta", text: already ? "Đã có trong ngày này" : note })),
+          icon(already ? "task_alt" : "add"));
+        choice.addEventListener("click", () => add(recipe));
+        return choice;
+      };
+      const tabs = {
+        fridge: () => {
+          const items = suggestRecipes(appData, today).slice(0, 15);
+          return items.length === 0
+            ? [el("p", { class: "muted", text: "Chưa có món nào dùng được đồ trong tủ lạnh." })]
+            : items.map((item) => choiceRow(item.recipe, item.check.missing.length === 0
+              ? "Dùng sẵn: " + item.check.items.filter((line) => line.have).map((line) => line.ingredient.name).join(", ") + " · đủ nguyên liệu"
+              : "Cần mua: " + item.check.missing.join(", ")));
+        },
+        favorite: () => {
+          const items = recipeBook.recipes.filter((recipe) => isFavorite(appData, recipe.id));
+          return items.length === 0
+            ? [el("p", { class: "muted", text: "Chưa có món nào được đánh dấu cả nhà thích. Đánh dấu ở trang chi tiết món." })]
+            : items.map((recipe) => choiceRow(recipe, RECIPE_TYPES[recipe.type] + " · " + mainIngredientsText(recipe)));
+        },
+        all: () => recipeBook.recipes.slice()
+          .sort((a, b) => a.name.localeCompare(b.name, "vi"))
+          .map((recipe) => {
+            const conflicts = getRecipeConflicts(recipe, appData.members);
+            return choiceRow(recipe, conflicts.length ? "Không hợp: " + conflictText(conflicts) : RECIPE_TYPES[recipe.type] + " · " + mainIngredientsText(recipe));
+          }),
+      };
+      const list = el("div", { class: "choice-list add-list" });
+      const tabBox = el("div", { class: "segment-box", role: "radiogroup", "aria-label": "Chọn món từ" });
+      const tabNames = { fridge: "Từ tủ lạnh", favorite: "Cả nhà thích", all: "Tất cả món" };
+      for (const key of Object.keys(tabNames)) {
+        const radio = el("input", { type: "radio", name: "add-tab", value: key, checked: key === "fridge" });
+        radio.addEventListener("change", () => list.replaceChildren(...tabs[key]()));
+        tabBox.appendChild(el("label", {}, radio, tabNames[key]));
       }
+      list.replaceChildren(...tabs.fridge());
       showDialog({
-        title: "Thêm món cho " + formatDate(selectedDate),
+        title: "Thêm món cho " + longDayName(selectedDate),
         iconName: "add",
-        content: [list, el("label", { class: "field" }, el("span", { class: "field-label", text: "Hoặc chọn món khác" }), select)],
-        buttons: [
-          { text: "Hủy" },
-          { text: "Thêm món đã chọn", kind: "primary", onClick: () => add(findRecipe(select.value)) },
-        ],
+        content: [tabBox, el("p", { class: "meta", text: "Chạm một món để thêm ngay. Món dùng đồ sắp hết hạn đứng đầu." }), list],
+        buttons: [{ text: "Đóng" }],
       });
     }
 
@@ -281,21 +340,23 @@
         weekStart = startOfWeek(weekParam);
         selectedDate = weekStart;
       }
-      document.getElementById("servings-text").textContent = "Tính cho " + appData.servings + " người";
+      document.getElementById("servings-text").textContent = appData.servings + " người";
+      document.getElementById("servings-link").setAttribute("aria-label", "Nấu cho " + appData.servings + " người, đổi ở trang Gia đình");
       renderWeekHeader();
       renderDayStrip();
       loadRecipeBook().then((loaded) => {
         if (!loaded) {
           document.getElementById("day-area").replaceWith(recipeLoadError());
-          document.getElementById("generate-card").hidden = true;
           return;
         }
         const hasMenu = weekHasMenu(appData, weekStart);
-        document.getElementById("generate-title").textContent = hasMenu ? "Tạo lại thực đơn tuần" : "Tuần này chưa có thực đơn";
-        document.getElementById("generate-button").querySelector("span:last-child").textContent = hasMenu ? "Tạo lại thực đơn" : "Tạo thực đơn tuần";
+        document.getElementById("generate-card").hidden = hasMenu;
+        document.getElementById("regenerate-button").hidden = !hasMenu;
         renderDay();
+        renderShoppingButton();
         document.getElementById("add-meal-button").addEventListener("click", showAddDialog);
         document.getElementById("generate-button").addEventListener("click", generateMenu);
+        document.getElementById("regenerate-button").addEventListener("click", generateMenu);
       });
     }
   </script>

@@ -187,3 +187,164 @@ test("Sao lưu giữ đủ gia đình, thực đơn, đi chợ; dữ liệu bả
   app.context.bad = Object.assign({}, app.context.old, { members: [{ id: "m", name: "A", avoid: ["xyz"] }] });
   assert.equal(app.run("validateAppData(bad).ok"), false);
 });
+
+// ---------- Món nhà mình (tự thêm) ----------
+
+// Giá trị biểu mẫu món ăn mẫu: Trứng chiên hành, dùng 1 nguyên liệu có sẵn + 1 nguyên liệu tự gõ
+function recipeValues(fields) {
+  return Object.assign({
+    name: "Trứng chiên hành", type: "man", servingsText: "2", minutesText: "10", difficulty: "Dễ", tags: [],
+    rows: [
+      { ingredientId: "trung-ga", customName: "", amountText: "3", unit: "quả" },
+      { ingredientId: "", customName: "Lá lốt", amountText: "50", unit: "g" },
+    ],
+    stepsText: "Đánh trứng với hành.\n\nChiên vàng hai mặt.",
+  }, fields);
+}
+
+test("Món tự thêm: kiểm tra biểu mẫu", () => {
+  const app = setup();
+  const check = (fields) => { app.context.values = recipeValues(fields); return app.run("validateRecipeForm(values)"); };
+  assert.deepEqual(Object.keys(check({})), []);
+  assert.ok(check({ name: "  " }).name);
+  assert.ok(check({ type: "che" }).type);
+  assert.ok(check({ servingsText: "0" }).servings);
+  assert.ok(check({ minutesText: "1,5" }).minutes);
+  assert.ok(check({ rows: [] }).ingredients);
+  assert.match(check({ rows: [{ ingredientId: "", customName: "", amountText: "1", unit: "g" }] }).ingredients, /Nguyên liệu 1/);
+  assert.match(check({ rows: [{ ingredientId: "trung-ga", customName: "", amountText: "0", unit: "quả" }] }).ingredients, /lớn hơn 0/);
+  assert.ok(check({ stepsText: " \n " }).steps);
+});
+
+test("Món tự thêm: lưu, dùng lại nguyên liệu trùng tên, có trong gợi ý, thực đơn, đi chợ", () => {
+  const app = setup();
+  app.context.values = recipeValues({});
+  const recipe = app.run("saveCustomRecipe(data, null, values)");
+  assert.ok(recipe.id.startsWith("my-"));
+  assert.deepEqual([...recipe.steps], ["Đánh trứng với hành.", "Chiên vàng hai mặt."]);
+  assert.equal(app.run("recipeBook.recipes.length"), 51);
+  assert.equal(app.run("data.customIngredients.length"), 1, "Lá lốt là nguyên liệu mới");
+
+  // Gõ tay "Cà chua" thì dùng lại nguyên liệu có sẵn, không tạo mới
+  app.context.values = recipeValues({ name: "Món 2", rows: [{ ingredientId: "", customName: "cà chua", amountText: "200", unit: "g" }] });
+  const second = app.run("saveCustomRecipe(data, null, values)");
+  assert.equal(second.ingredients[0].id, "ca-chua");
+  assert.equal(app.run("data.customIngredients.length"), 1);
+
+  // Có lá lốt và trứng trong tủ → món tự thêm được gợi ý, đủ nguyên liệu
+  app.addFood("Lá lốt", "100", "g", "");
+  app.addFood("Trứng gà", "6", "quả", "");
+  app.context.id = recipe.id;
+  const found = app.run("suggestRecipes(data, '" + TODAY + "').find((s) => s.recipe.id === id)");
+  assert.equal(found.check.missing.length, 0);
+
+  // Đưa vào thực đơn: đi chợ tính theo số người (2 người trong công thức → 4 người ăn)
+  app.run("data.servings = 4; addMealToDay(data, '" + WEEK + "', id);");
+  app.run("data.foods = [];"); // tủ trống để thấy đủ lượng cần mua
+  const list = app.run("buildShoppingList(data, '" + WEEK + "', '" + TODAY + "').map((i) => i.ingredient.name + '=' + i.text)");
+  assert.deepEqual([...list].sort(), ["Lá lốt=100 g", "Trứng gà=6 quả"]);
+});
+
+test("Món tự thêm: sửa, xóa (bỏ khỏi thực đơn và yêu thích), sao lưu giữ nguyên", () => {
+  const app = setup();
+  app.context.values = recipeValues({});
+  const recipe = app.run("saveCustomRecipe(data, null, values)");
+  app.context.id = recipe.id;
+  app.context.values = recipeValues({ name: "Trứng chiên lá lốt", minutesText: "15" });
+  app.run("saveCustomRecipe(data, id, values)");
+  assert.equal(app.run("findRecipe(id).name + ':' + findRecipe(id).minutes"), "Trứng chiên lá lốt:15");
+  assert.equal(app.run("data.customRecipes.length"), 1);
+
+  // Sao lưu rồi đọc lại
+  app.context.text = app.run("JSON.stringify(createBackup(data, '" + TODAY + "'))");
+  const result = app.run("parseBackupText(text)");
+  assert.equal(result.ok, true);
+  assert.equal(result.data.customRecipes[0].name, "Trứng chiên lá lốt");
+  assert.equal(result.data.customIngredients[0].name, "Lá lốt");
+
+  // Xóa: bỏ khỏi sổ, thực đơn, yêu thích
+  app.run("addMealToDay(data, '" + TODAY + "', id); toggleFavorite(data, id); deleteCustomRecipe(data, id);");
+  assert.equal(app.run("findRecipe(id)"), null);
+  assert.equal(app.run("getDayMeals(data, '" + TODAY + "').length"), 0);
+  assert.equal(app.run("data.favorites.length"), 0);
+  assert.equal(app.run("recipeBook.recipes.length"), 50);
+
+  // Món tự thêm có bước làm rỗng thì tệp bị từ chối
+  app.context.bad = JSON.parse(app.context.text);
+  app.context.bad.data.customRecipes[0].steps = [""];
+  assert.equal(app.run("parseBackupText(JSON.stringify(bad)).ok"), false);
+});
+
+// ---------- Chỉnh nguyên liệu cho một món trong thực đơn ----------
+
+test("Chỉnh nguyên liệu trong thực đơn: đi chợ và đã nấu dùng bản chỉnh, công thức gốc không đổi", () => {
+  const app = setup();
+  app.run("data.servings = 4;");
+  app.run("data.mealPlan['" + TODAY + "'] = [{ id: 'x', recipeId: 'trung-xao-ca-chua', slot: 'man', cooked: false }];");
+  const original = app.run("JSON.stringify(findRecipe('trung-xao-ca-chua').ingredients)");
+
+  // Điền sẵn khi chưa chỉnh: công thức gốc nhân theo 4 người (công thức cho 4 người → y nguyên)
+  const prefill = app.run("getMealIngredientsForEdit(data, findMeal(data, '" + TODAY + "', 'x')).map((l) => l.id + ':' + l.amount + ' ' + l.unit)");
+  assert.ok(prefill.includes("trung-ga:5 quả"));
+
+  // Thay trứng gà bằng trứng vịt tự gõ (trùng tên gọi khác của Trứng gà → dùng lại), bỏ hành lá, sửa cà chua 500 g
+  app.context.rows = [
+    { ingredientId: "", customName: "Lá lốt", amountText: "100", unit: "g" },
+    { ingredientId: "ca-chua", customName: "", amountText: "0,5", unit: "kg" },
+    { ingredientId: "trung-ga", customName: "", amountText: "3", unit: "quả" },
+  ];
+  assert.deepEqual(Object.keys(app.run("validateMealIngredients(rows)")), []);
+  app.run("setMealIngredients(data, '" + TODAY + "', 'x', rows);");
+
+  // Công thức gốc giữ nguyên
+  assert.equal(app.run("JSON.stringify(findRecipe('trung-xao-ca-chua').ingredients)"), original);
+
+  // Đi chợ theo bản chỉnh, không nhân thêm theo số người
+  const list = app.run("buildShoppingList(data, '" + WEEK + "', '" + TODAY + "').map((i) => i.ingredient.name + '=' + i.text)");
+  assert.deepEqual([...list].sort(), ["Cà chua=500 g", "Lá lốt=100 g", "Trứng gà=3 quả"]);
+  app.run("data.servings = 6;");
+  const after = app.run("buildShoppingList(data, '" + WEEK + "', '" + TODAY + "').map((i) => i.ingredient.name + '=' + i.text)");
+  assert.deepEqual([...after].sort(), ["Cà chua=500 g", "Lá lốt=100 g", "Trứng gà=3 quả"], "lượng của bữa đã chỉnh giữ nguyên");
+
+  // Đã nấu trừ theo bản chỉnh
+  app.addFood("Trứng gà", "10", "quả", "");
+  const cook = app.run("getCookDeductions(data, getMealRecipe(data, findMeal(data, '" + TODAY + "', 'x')), '" + TODAY + "').map((d) => d.food.name + ':' + d.amount)");
+  assert.deepEqual([...cook], ["Trứng gà:3"]);
+
+  // Có ghi khác công thức gốc ở đâu
+  const changes = app.run("describeMealChanges(data, findMeal(data, '" + TODAY + "', 'x'))");
+  // Các dòng ở trên không giữ nước mắm, dầu ăn nên cũng được ghi là đã bỏ
+  assert.deepEqual([...changes], ["thêm Lá lốt", "bỏ Hành lá", "bỏ Nước mắm", "bỏ Dầu ăn"]);
+
+  // Dùng lại công thức gốc; đổi món thì bỏ phần chỉnh
+  app.run("resetMealIngredients(data, '" + TODAY + "', 'x');");
+  assert.equal(app.run("findMeal(data, '" + TODAY + "', 'x').ingredients"), undefined);
+  app.run("setMealIngredients(data, '" + TODAY + "', 'x', rows); swapMeal(data, '" + TODAY + "', 'x', 'thit-luoc');");
+  assert.equal(app.run("findMeal(data, '" + TODAY + "', 'x').ingredients"), undefined);
+});
+
+test("Chỉnh nguyên liệu: sao lưu giữ phần chỉnh, tệp sai bị từ chối", () => {
+  const app = setup();
+  app.run("data.mealPlan['" + TODAY + "'] = [{ id: 'x', recipeId: 'thit-luoc', slot: 'man', cooked: false, ingredients: [{ id: 'thit-ba-chi', amount: 300, unit: 'g' }] }];");
+  app.context.text = app.run("JSON.stringify(createBackup(data, '" + TODAY + "'))");
+  const result = app.run("parseBackupText(text)");
+  assert.equal(result.ok, true);
+  assert.equal(result.data.mealPlan[TODAY][0].ingredients[0].amount, 300);
+  app.context.bad = JSON.parse(app.context.text);
+  app.context.bad.data.mealPlan[TODAY][0].ingredients = [{ id: "thit-ba-chi", amount: -1, unit: "g" }];
+  assert.equal(app.run("parseBackupText(JSON.stringify(bad)).ok"), false);
+});
+
+test("Báo cáo: số lượng tách theo từng món, mỗi món tách theo đơn vị", () => {
+  const app = setup();
+  const meat = app.addFood("Thịt bò", "2", "kg", "");
+  const eggs = app.addFood("Trứng gà", "10", "quả", "");
+  for (const [food, quantityText, unit] of [[meat, "300", "g"], [meat, "0,2", "kg"], [eggs, "3", "quả"]]) {
+    app.context.food = food;
+    app.context.values = { type: "discarded", quantityText: quantityText, unit: unit, date: TODAY, reason: "spoiled", reasonNote: "" };
+    app.run("addTransaction(data, food, values)");
+  }
+  const rows = app.run("sumQuantitiesByFood(data.transactions, 'discarded').map((r) => r.name + ': ' + r.parts.join(' · '))");
+  assert.deepEqual([...rows], ["Thịt bò: 500 g", "Trứng gà: 3 quả"]);
+  assert.equal(app.run("sumQuantitiesByFood(data.transactions, 'used').length"), 0);
+});

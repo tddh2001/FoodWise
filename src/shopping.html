@@ -41,14 +41,14 @@
       </div>
 
       <!-- Tiến độ đã mua -->
-      <section class="card" id="progress-card">
-        <p><strong id="progress-text"></strong></p>
+      <section class="section" id="progress-card">
+        <p class="big-progress"><span id="progress-text"></span><span class="left-text" id="left-text"></span></p>
         <div class="progress" role="progressbar" aria-labelledby="progress-text" id="progress-bar">
           <div class="progress-fill" id="progress-fill"></div>
         </div>
-        <div class="chip-list tabs" role="radiogroup" aria-label="Lọc danh sách">
-          <label class="chip"><input type="radio" name="filter" value="all" checked><span id="all-label">Tất cả</span></label>
-          <label class="chip"><input type="radio" name="filter" value="left"><span id="left-label">Còn phải mua</span></label>
+        <div class="segment-box" role="radiogroup" aria-label="Lọc danh sách">
+          <label><input type="radio" name="filter" value="all" checked><span id="all-label">Tất cả</span></label>
+          <label><input type="radio" name="filter" value="left"><span id="left-label">Còn phải mua</span></label>
         </div>
       </section>
 
@@ -74,6 +74,7 @@
   <script src="features/recipes.js"></script>
   <script src="features/meal-plan.js"></script>
   <script src="features/family.js"></script>
+  <script src="features/custom-recipes.js"></script>
   <script src="features/backup.js"></script>
   <script src="features/sample-data.js"></script>
   <script src="components/ui.js"></script>
@@ -128,7 +129,7 @@
             el("strong", { class: "item-title", text: item.ingredient.name }),
             el("span", { class: "meta", text: dishes + haveText })),
           el("span", { class: "amount", text: item.text })),
-        bought ? linkButton("Cất vào tủ", "kitchen", storeUrl(item), "button button-text", "Cất " + item.ingredient.name + " vào tủ lạnh") : null,
+        bought ? el("div", { class: "store-link" }, linkButton("Cất vào tủ", "kitchen", storeUrl(item), "button button-text", "Cất " + item.ingredient.name + " vào tủ lạnh")) : null,
       );
     }
 
@@ -136,9 +137,15 @@
     function renderList() {
       const boughtCount = items.filter((item) => isBought(appData, weekStart, item.key)).length;
       const leftCount = items.length - boughtCount;
-      document.getElementById("progress-text").textContent = leftCount === 0
-        ? "Đã mua đủ " + items.length + " món. Về nấu thôi!"
-        : boughtCount + "/" + items.length + " đã mua · còn " + leftCount + " món";
+      const progressText = document.getElementById("progress-text");
+      progressText.replaceChildren(el("strong", { text: String(boughtCount) }), " / " + items.length + " đã mua");
+      // Số trên mục Đi chợ của thanh điều hướng (chỉ khi đang xem tuần này)
+      const badge = document.getElementById("shopping-badge");
+      if (badge && weekStart === startOfWeek(today)) {
+        badge.textContent = String(leftCount);
+        badge.hidden = leftCount === 0;
+      }
+      document.getElementById("left-text").textContent = leftCount === 0 ? "Đã mua đủ. Về nấu thôi!" : "còn " + leftCount + " món";
       document.getElementById("progress-fill").style.width = (items.length ? boughtCount / items.length * 100 : 0) + "%";
       document.getElementById("progress-bar").setAttribute("aria-valuenow", String(boughtCount));
       document.getElementById("progress-bar").setAttribute("aria-valuemax", String(items.length));
@@ -153,14 +160,19 @@
         area.appendChild(emptyState("Đã mua hết rồi."));
         return;
       }
-      // Gom theo nhóm thực phẩm
+      // Gom theo nhóm thực phẩm; tiêu đề nhóm ghi "2/4 đã mua"
       let currentGroup = "";
       let list = null;
       for (const item of shown) {
         if (item.ingredient.group !== currentGroup) {
           currentGroup = item.ingredient.group;
-          list = el("ul", { class: "divided-list" });
-          area.appendChild(el("section", { class: "card" }, el("h2", { class: "card-title", text: currentGroup }), list));
+          const groupItems = items.filter((other) => other.ingredient.group === currentGroup);
+          const groupBought = groupItems.filter((other) => isBought(appData, weekStart, other.key)).length;
+          list = el("ul", { class: "list-card" });
+          area.appendChild(el("section", { class: "section" },
+            el("h2", { class: "group-heading" }, el("span", { text: currentGroup }),
+              el("span", { class: "group-count", text: groupBought + "/" + groupItems.length + " đã mua" })),
+            list));
         }
         list.appendChild(shoppingRow(item));
       }
