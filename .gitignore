@@ -1,0 +1,9 @@
+# Cài đặt riêng của từng máy
+.claude/settings.local.json
+
+# Thư viện cài bằng npm (nếu sau này có)
+node_modules/
+
+# Tệp hệ điều hành
+.DS_Store
+Thumbs.db
