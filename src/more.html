@@ -22,24 +22,14 @@
   <main id="app" class="app-main">
     <div class="page">
       <h1>Thêm</h1>
-      <a href="recipes.html" class="card menu-link">
-        <span data-icon="menu_book"></span>
-        <span class="page-title"><strong>Món ăn</strong><span class="muted">50 món gia đình và món nhà mình tự thêm, gợi ý từ tủ lạnh</span></span>
+      <a href="foods.html" class="card menu-link">
+        <span data-icon="kitchen"></span>
+        <span class="page-title"><strong>Tủ lạnh</strong><span class="muted">Đồ đang có trong tủ, cất thêm, ghi dùng hoặc bỏ đi</span></span>
         <span data-icon="chevron_right"></span>
       </a>
       <a href="family.html" class="card menu-link">
         <span data-icon="group"></span>
-        <span class="page-title"><strong>Gia đình</strong><span class="muted">Số người ăn, khẩu vị và dị ứng của từng người</span></span>
-        <span data-icon="chevron_right"></span>
-      </a>
-      <a href="journal.html" class="card menu-link">
-        <span data-icon="receipt_long"></span>
-        <span class="page-title"><strong>Nhật ký</strong><span class="muted">Các lần ghi nhận đã dùng và bỏ đi</span></span>
-        <span data-icon="chevron_right"></span>
-      </a>
-      <a href="report.html" class="card menu-link">
-        <span data-icon="bar_chart"></span>
-        <span class="page-title"><strong>Báo cáo</strong><span class="muted">Đã dùng và bỏ đi bao nhiêu</span></span>
+        <span class="page-title"><strong>Gia đình</strong><span class="muted">Thành viên, khẩu vị và dị ứng của từng người</span></span>
         <span data-icon="chevron_right"></span>
       </a>
       <a href="data.html" class="card menu-link">
@@ -79,7 +69,9 @@
   <!-- Code riêng của trang Thêm -->
   <script>
     drawIcons();
-    startPage(false);
+    if (startPage(false)) {
+      document.querySelector(".page").appendChild(userBox("card user-card"));
+    }
   </script>
 </body>
 </html>

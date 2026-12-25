@@ -119,3 +119,50 @@ function replaceAllData(newData) {
   storageProblem = oldProblem;
   return false;
 }
+
+// ---------- Đăng nhập đơn giản ----------
+// Chỉ nhớ tên người dùng trên máy này, không có mật khẩu, không gửi đi đâu.
+// Tên lưu ở một khóa riêng, không nằm trong tệp sao lưu.
+
+const USER_KEY = "foodwise-user";
+const USER_NAME_MAX_LENGTH = 30;
+
+// Tên người đang dùng, chưa đăng nhập thì là ""
+function getUserName() {
+  try {
+    return localStorage.getItem(USER_KEY) || "";
+  } catch (error) {
+    return "";
+  }
+}
+
+// Kiểm tra tên nhập ở màn Đăng nhập. Trả về lời báo lỗi, hoặc "" nếu tên hợp lệ.
+function validateUserName(name) {
+  const text = name.trim();
+  if (text === "") {
+    return "Hãy nhập tên của bạn.";
+  }
+  if (text.length > USER_NAME_MAX_LENGTH) {
+    return "Tên chỉ dài tối đa " + USER_NAME_MAX_LENGTH + " ký tự.";
+  }
+  return "";
+}
+
+// Lưu tên. Trả về true nếu lưu được.
+function saveUserName(name) {
+  try {
+    localStorage.setItem(USER_KEY, name.trim());
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+// Đăng xuất: chỉ quên tên, dữ liệu tủ lạnh vẫn giữ nguyên
+function clearUserName() {
+  try {
+    localStorage.removeItem(USER_KEY);
+  } catch (error) {
+    // Không xóa được thì thôi
+  }
+}

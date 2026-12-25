@@ -22,7 +22,7 @@ function reasonText(transaction) {
   return transaction.reasonNote ? label + " – " + transaction.reasonNote : label;
 }
 
-// Nút "Xóa ghi nhận", dùng ở Chi tiết và Nhật ký
+// Nút "Xóa ghi nhận", dùng ở trang Chi tiết món
 function deleteTransactionButton(transaction) {
   const deleteButton = button("Xóa ghi nhận", null, { class: "button button-text" });
   deleteButton.addEventListener("click", () => confirmDeleteTransaction(transaction));
@@ -118,7 +118,7 @@ function recipeCard(recipe, stock) {
 // ---------- Đã nấu: hỏi rồi trừ nguyên liệu trong tủ lạnh ----------
 
 // Hiện các món trong tủ sẽ bị trừ khi nấu recipe. Người dùng bỏ tick hoặc sửa số lượng rồi bấm Xác nhận.
-// Mỗi dòng thành một ghi nhận "Đã dùng" (nên Nhật ký và Báo cáo vẫn đúng).
+// Mỗi dòng thành một ghi nhận "Đã dùng" (nên Báo cáo vẫn đúng).
 // extraChange (không bắt buộc): việc làm thêm trong cùng lần lưu, ví dụ đánh dấu món đã nấu.
 function confirmCook(recipe, extraChange, afterUrl) {
   const today = todayString();

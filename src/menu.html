@@ -341,7 +341,7 @@
         selectedDate = weekStart;
       }
       document.getElementById("servings-text").textContent = appData.servings + " người";
-      document.getElementById("servings-link").setAttribute("aria-label", "Nấu cho " + appData.servings + " người, đổi ở trang Gia đình");
+      document.getElementById("servings-link").setAttribute("aria-label", "Nấu cho " + appData.servings + " người, theo số thành viên ở trang Gia đình");
       renderWeekHeader();
       renderDayStrip();
       loadRecipeBook().then((loaded) => {

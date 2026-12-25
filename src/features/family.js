@@ -1,9 +1,11 @@
-// Thành viên gia đình, khẩu vị, dị ứng và số người ăn.
+// Thành viên gia đình, khẩu vị và dị ứng. Số người ăn = số thành viên.
 // Chỉ lưu tên gọi và các ô đã tick, không lưu tên thật hay bệnh; dữ liệu chỉ nằm trên máy.
 
 const MEMBER_NAME_MAX_LENGTH = 30;
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 12;
+// Số người ăn khi chưa thêm thành viên nào
+const DEFAULT_SERVINGS = 4;
 
 function findMember(data, memberId) {
   return data.members.find((member) => member.id === memberId) || null;
@@ -24,6 +26,7 @@ function validateMemberForm(values) {
 function addMember(data, values) {
   const member = { id: createId("member"), name: values.name.trim(), avoid: values.avoid.slice() };
   data.members.push(member);
+  syncServingsWithMembers(data);
   return member;
 }
 
@@ -36,11 +39,14 @@ function updateMember(data, memberId, values) {
 
 function deleteMember(data, memberId) {
   data.members = data.members.filter((member) => member.id !== memberId);
+  syncServingsWithMembers(data);
 }
 
-// Đổi số người ăn, giữ trong khoảng 1–12
-function setServings(data, servings) {
-  data.servings = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(servings)));
+// Số người ăn (dùng để tính lượng nguyên liệu) lấy theo số thành viên, tối đa 12.
+// Chưa có thành viên nào thì tính cho 4 người.
+function syncServingsWithMembers(data) {
+  const count = data.members.length;
+  data.servings = count === 0 ? DEFAULT_SERVINGS : Math.min(MAX_SERVINGS, count);
 }
 
 // Đánh dấu / bỏ đánh dấu món cả nhà thích

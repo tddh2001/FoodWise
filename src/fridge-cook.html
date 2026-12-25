@@ -83,11 +83,27 @@
       return formatQuantity(total, unit);
     }
 
-    // Các viên chọn nguyên liệu, mặc định chọn hết
+    // Nguyên liệu được chọn sẵn khi mở từ nút "Đề xuất món" ở Tổng quan (fridge-cook.html?thuc-pham=mã món).
+    // Không có hoặc món đó không khớp nguyên liệu nào trong tủ thì trả về "" (chọn hết).
+    function getStartIngredientId() {
+      const food = findFood(appData, getQueryParam("thuc-pham"));
+      const ingredient = food ? findIngredientForFood(food.name) : null;
+      if (ingredient && fridgeItems.some((item) => item.ingredient.id === ingredient.id)) {
+        return ingredient.id;
+      }
+      return "";
+    }
+
+    // Các viên chọn nguyên liệu: mặc định chọn hết, hoặc chỉ chọn nguyên liệu được gửi sang
     function renderPicks() {
       const list = document.getElementById("pick-list");
+      const startId = getStartIngredientId();
+      const startFood = findFood(appData, getQueryParam("thuc-pham"));
+      if (startFood && startId === "") {
+        showToast("Sổ món ăn chưa có món nào dùng " + startFood.name + ", nên gợi ý theo cả tủ lạnh.");
+      }
       for (const item of fridgeItems) {
-        const checkbox = el("input", { type: "checkbox", value: item.ingredient.id, checked: true });
+        const checkbox = el("input", { type: "checkbox", value: item.ingredient.id, checked: startId === "" || startId === item.ingredient.id });
         checkbox.addEventListener("change", renderResults);
         list.appendChild(el("label", { class: "pick-chip" },
           checkbox, icon("check_circle"),

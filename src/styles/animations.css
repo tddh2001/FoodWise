@@ -50,13 +50,6 @@
   }
 }
 
-/* Cột biểu đồ mọc từ 0 lên chiều cao thật */
-@keyframes grow-up {
-  from {
-    height: 0;
-  }
-}
-
 /* Thanh ngang dài dần từ trái sang */
 @keyframes grow-right {
   from {
@@ -123,29 +116,6 @@
 .food-table > li:nth-child(n + 8),
 .divided-list > li:nth-child(n + 8) { animation-delay: calc(var(--motion-stagger) * 7); }
 
-/* ---------- Biểu đồ ---------- */
-
-.chart-bar {
-  animation: grow-up var(--motion-slow) var(--ease-out) backwards;
-}
-
-/* Cột "Đã bỏ" mọc sau cột "Đã dùng" một chút; cột sau mọc sau cột trước */
-.chart-bar.discarded { animation-delay: 80ms; }
-.chart-column:nth-child(2) .chart-bar { animation-delay: 120ms; }
-.chart-column:nth-child(2) .chart-bar.discarded { animation-delay: 200ms; }
-.chart-column:nth-child(3) .chart-bar { animation-delay: 240ms; }
-.chart-column:nth-child(3) .chart-bar.discarded { animation-delay: 320ms; }
-.chart-column:nth-child(4) .chart-bar { animation-delay: 360ms; }
-.chart-column:nth-child(4) .chart-bar.discarded { animation-delay: 440ms; }
-.chart-column:nth-child(n + 5) .chart-bar { animation-delay: 480ms; }
-.chart-column:nth-child(n + 5) .chart-bar.discarded { animation-delay: 560ms; }
-
-/* Số trên đầu cột hiện ra sau khi cột mọc xong */
-.chart-bar-value {
-  animation: fade-in var(--motion-medium) ease-out backwards;
-  animation-delay: var(--motion-slow);
-}
-
 .hbar-fill {
   animation: grow-right var(--motion-slow) var(--ease-out) backwards;
   animation-delay: 150ms;
@@ -156,7 +126,6 @@
 .button,
 .chip,
 .choice,
-.segmented label,
 .main-nav li a,
 .input {
   transition:
@@ -183,7 +152,6 @@
 /* Chỉ máy có chuột: thẻ nổi lên khi rê chuột */
 @media (hover: hover) {
   .food-row,
-  .journal-row,
   .simple-row,
   .link-card,
   .stat-card {
@@ -191,7 +159,6 @@
   }
 
   .food-row:hover,
-  .journal-row:hover,
   .simple-row:hover,
   .link-card:hover,
   .stat-card:hover {
@@ -229,7 +196,6 @@ details.more > summary .icon {
 }
 
 details.more[open] > .details-body,
-details.link-details[open] > .table-scroll,
 .filter-panel {
   animation: fade-down var(--motion-medium) var(--ease-out);
 }

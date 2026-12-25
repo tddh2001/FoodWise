@@ -348,3 +348,28 @@ test("Báo cáo: số lượng tách theo từng món, mỗi món tách theo đ�
   assert.deepEqual([...rows], ["Thịt bò: 500 g", "Trứng gà: 3 quả"]);
   assert.equal(app.run("sumQuantitiesByFood(data.transactions, 'used').length"), 0);
 });
+
+test("Gia đình: số người ăn theo số thành viên, chưa có ai thì 4 người", () => {
+  const app = setup();
+  assert.equal(app.run("data.servings"), 4);
+  app.run("addMember(data, { name: 'Mẹ', avoid: [] }); addMember(data, { name: 'Bố', avoid: [] });");
+  assert.equal(app.run("data.servings"), 2);
+  app.run("deleteMember(data, data.members[0].id);");
+  assert.equal(app.run("data.servings"), 1);
+  app.run("deleteMember(data, data.members[0].id);");
+  assert.equal(app.run("data.servings"), 4);
+});
+
+test("Đăng nhập: kiểm tra tên, lưu, đăng xuất chỉ quên tên", () => {
+  const app = setup();
+  assert.equal(app.run("getUserName()"), "");
+  assert.ok(app.run("validateUserName('   ')"));
+  assert.ok(app.run("validateUserName('" + "a".repeat(31) + "')"));
+  assert.equal(app.run("validateUserName(' Mai ')"), "");
+  assert.equal(app.run("saveUserName(' Mai ')"), true);
+  assert.equal(app.run("getUserName()"), "Mai");
+  app.run("appData = createEmptyData(); appData.members.push({ id: 'm1', name: 'Mẹ', avoid: [] }); saveData();");
+  app.run("clearUserName(); loadData();");
+  assert.equal(app.run("getUserName()"), "");
+  assert.equal(app.run("appData.members.length"), 1);
+});

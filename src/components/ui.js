@@ -96,19 +96,6 @@ function textInput(value, props) {
   return el("input", Object.assign({ type: "text", class: "input", value: value }, props));
 }
 
-// Ô chọn. options là danh sách { value, label }.
-function selectInput(options, selectedValue) {
-  const select = el("select", { class: "input" });
-  for (const option of options) {
-    const optionElement = el("option", { value: option.value, text: option.label });
-    if (option.value === selectedValue) {
-      optionElement.selected = true;
-    }
-    select.appendChild(optionElement);
-  }
-  return select;
-}
-
 // Đổi danh sách chữ thành danh sách { value, label }
 function toOptions(values) {
   return values.map((value) => ({ value: value, label: value }));

@@ -1,11 +1,18 @@
 // Những việc mọi trang đều làm: đọc dữ liệu, chuyển trang, quay lại, thông báo.
 // Mỗi màn hình là một file HTML riêng; file này được nạp vào tất cả các trang.
 
-// Bắt đầu một trang. needsData = true nghĩa là trang cần có dữ liệu,
+// Bắt đầu một trang. Chưa đăng nhập thì chuyển sang màn Đăng nhập.
+// needsData = true nghĩa là trang cần có dữ liệu,
 // nếu ứng dụng còn trống thì chuyển sang màn Bắt đầu (UF-01).
 // Trả về false nếu đã chuyển đi, khi đó trang không cần vẽ gì nữa.
 function startPage(needsData) {
   loadData();
+  // Trình duyệt chặn lưu dữ liệu thì không nhớ được tên, nên bỏ qua đăng nhập
+  if (getUserName() === "" && storageProblem !== "blocked") {
+    location.replace("login.html");
+    return false;
+  }
+  syncServingsWithMembers(appData);
   renderNav();
   if (needsData && isDataEmpty(appData) && storageProblem !== "read-error") {
     location.replace("start.html");
@@ -25,13 +32,11 @@ function startPage(needsData) {
 
 const NAV_ITEMS = [
   { key: "index", href: "index.html", label: "Tổng quan", icon: "dashboard", main: true },
-  { key: "fridge", href: "foods.html", label: "Tủ lạnh", icon: "kitchen", main: true },
+  { key: "recipes", href: "recipes.html", label: "Món ăn", icon: "menu_book", main: true },
   { key: "menu", href: "menu.html", label: "Thực đơn", icon: "restaurant_menu", main: true },
   { key: "shopping", href: "shopping.html", label: "Đi chợ", icon: "shopping_cart", main: true },
-  { key: "recipes", href: "recipes.html", label: "Món ăn", icon: "menu_book" },
+  { key: "fridge", href: "foods.html", label: "Tủ lạnh", icon: "kitchen" },
   { key: "family", href: "family.html", label: "Gia đình", icon: "group" },
-  { key: "journal", href: "journal.html", label: "Nhật ký", icon: "receipt_long" },
-  { key: "report", href: "report.html", label: "Báo cáo", icon: "bar_chart" },
   { key: "data", href: "data.html", label: "Dữ liệu", icon: "database" },
 ];
 
@@ -59,8 +64,38 @@ function renderNav() {
     el("div", { class: "nav-logo" },
       el("a", { href: "index.html", class: "logo", "aria-label": "FoodWise, về Tổng quan" }, icon("nutrition"), el("span", { text: "FoodWise" }))),
     list,
+    userBox("nav-user"),
   );
   updateShoppingBadge();
+}
+
+// ---------- Người đang dùng ----------
+
+// Ô "tên người dùng + Đăng xuất" (cuối cột trái trên máy tính, và ở trang "Thêm" trên điện thoại)
+function userBox(className) {
+  const name = getUserName();
+  if (name === "") {
+    return null;
+  }
+  return el("div", { class: className },
+    icon("person"),
+    el("span", { class: "user-name", text: name }),
+    button("Đăng xuất", null, { class: "button button-text", onclick: confirmLogout }),
+  );
+}
+
+function confirmLogout() {
+  showDialog({
+    title: "Đăng xuất",
+    content: ["Đăng xuất khỏi FoodWise? Dữ liệu tủ lạnh, thực đơn… vẫn được giữ trên máy này."],
+    buttons: [
+      { text: "Hủy" },
+      { text: "Đăng xuất", kind: "primary", onClick: () => {
+        clearUserName();
+        location.replace("login.html");
+      } },
+    ],
+  });
 }
 
 // Số nhỏ trên mục "Đi chợ": số món tuần này còn phải mua (chỉ khi tuần này có thực đơn)

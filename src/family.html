@@ -23,19 +23,8 @@
     <div class="page">
       <div class="page-title">
         <h1>Gia đình</h1>
-        <p class="muted">Dùng để tính lượng nguyên liệu và tránh món cả nhà không ăn được.</p>
+        <p class="muted" id="family-subtitle">Dùng để tính lượng nguyên liệu và tránh món cả nhà không ăn được.</p>
       </div>
-
-      <!-- Số người ăn: đổi là lưu ngay, áp dụng cho thực đơn, đi chợ, công thức -->
-      <section class="card">
-        <h2 class="card-title">Số người ăn</h2>
-        <div class="stepper" aria-label="Số người ăn">
-          <button type="button" class="button" id="minus-button" aria-label="Bớt 1 người"><span data-icon="remove"></span></button>
-          <span class="stepper-value" id="servings-text" aria-live="polite"></span>
-          <button type="button" class="button" id="plus-button" aria-label="Thêm 1 người"><span data-icon="add"></span></button>
-        </div>
-        <p class="meta">Lượng nguyên liệu trong công thức và danh sách đi chợ tự tính lại theo số người này.</p>
-      </section>
 
       <!-- Thành viên -->
       <section class="section">
@@ -81,20 +70,6 @@
 
   <!-- Code riêng của trang Gia đình -->
   <script>
-    function renderServings() {
-      document.getElementById("servings-text").textContent = appData.servings + " người";
-      document.getElementById("minus-button").disabled = appData.servings <= MIN_SERVINGS;
-      document.getElementById("plus-button").disabled = appData.servings >= MAX_SERVINGS;
-    }
-
-    function changeServings(step) {
-      if (commitChange(() => setServings(appData, appData.servings + step))) {
-        renderServings();
-      } else {
-        showSaveErrorDialog();
-      }
-    }
-
     // Một thành viên: tên gọi, khẩu vị, dị ứng / không ăn
     function memberRow(member) {
       const tags = member.avoid.length
@@ -112,9 +87,9 @@
     drawIcons();
     if (startPage(false)) {
       rememberThisPage();
-      renderServings();
-      document.getElementById("minus-button").addEventListener("click", () => changeServings(-1));
-      document.getElementById("plus-button").addEventListener("click", () => changeServings(1));
+      document.getElementById("family-subtitle").textContent = appData.members.length > 0
+        ? "Nhà có " + appData.members.length + " người: lượng nguyên liệu tính cho " + appData.servings + " người, và tránh món có người không ăn được."
+        : "Thêm từng người trong nhà để tính lượng nguyên liệu và tránh món có người không ăn được. Chưa có ai thì tính cho " + DEFAULT_SERVINGS + " người.";
       const list = document.getElementById("member-list");
       if (appData.members.length === 0) {
         list.replaceWith(emptyState("Chưa có thành viên nào. Thêm thành viên để thực đơn tránh món người trong nhà không ăn được."));

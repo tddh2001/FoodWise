@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- Đăng nhập đơn giản: chỉ nhớ tên người dùng trên máy này, không có mật khẩu. -->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · FoodWise</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/animations.css">
+</head>
+<body class="layout-start">
+  <main id="app" class="app-main">
+    <div class="page start-page">
+      <div class="start-logo">
+        <div class="start-logo-tile"><span data-icon="nutrition"></span></div>
+        <span>FoodWise</span>
+      </div>
+      <h1>Chào bạn!</h1>
+      <p class="muted">Cho FoodWise biết tên của bạn để bắt đầu.</p>
+
+      <form class="card form login-form" id="login-form" novalidate>
+        <div class="field" data-field="name">
+          <label for="name-input">Tên của bạn</label>
+          <input type="text" id="name-input" class="input" maxlength="30" autocomplete="nickname"
+            placeholder="Ví dụ: Mai" aria-describedby="name-error">
+          <p class="field-error" id="name-error"></p>
+        </div>
+        <button type="submit" class="button button-primary button-block">Vào FoodWise</button>
+      </form>
+
+      <p class="card note-row">
+        <span data-icon="smartphone"></span>
+        <span class="muted">Tên chỉ lưu trên máy này, không cần mật khẩu và không gửi đi đâu.</span>
+      </p>
+    </div>
+  </main>
+
+  <script src="lib/icons.js"></script>
+  <script src="lib/dom.js"></script>
+  <script src="lib/storage.js"></script>
+
+  <!-- Code riêng của trang Đăng nhập -->
+  <script>
+    const form = document.getElementById("login-form");
+    const nameInput = document.getElementById("name-input");
+    const nameError = document.getElementById("name-error");
+
+    function showError(message) {
+      nameError.replaceChildren();
+      if (message) {
+        nameError.append(icon("error"), el("span", { text: message }));
+      }
+      nameInput.setAttribute("aria-invalid", message ? "true" : "false");
+    }
+
+    // Trang này không nạp page.js, nên tự vẽ các biểu tượng data-icon
+    function drawIconsOnLogin() {
+      for (const holder of document.querySelectorAll("[data-icon]")) {
+        holder.replaceWith(icon(holder.dataset.icon));
+      }
+    }
+
+    // Bắt đầu trang: đã đăng nhập rồi thì vào thẳng Tổng quan
+    drawIconsOnLogin();
+    if (getUserName() !== "") {
+      location.replace("index.html");
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const message = validateUserName(nameInput.value);
+      showError(message);
+      if (message) {
+        nameInput.focus();
+        return;
+      }
+      if (!saveUserName(nameInput.value)) {
+        showError("Trình duyệt không cho lưu tên. Hãy tắt chế độ ẩn danh rồi thử lại.");
+        return;
+      }
+      location.replace("index.html");
+    });
+  </script>
+</body>
+</html>

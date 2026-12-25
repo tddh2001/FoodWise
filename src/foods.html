@@ -173,7 +173,7 @@
       return el("ul", { class: "list-card" }, foods.map((food) => foodRow(food, today)));
     }
 
-    // Nút −: ghi nhận "Đã dùng" một bước (50 g, 50 ml hoặc 1 quả, bó…), nên Nhật ký và Báo cáo vẫn đúng
+    // Nút −: ghi nhận "Đã dùng" một bước (50 g, 50 ml hoặc 1 quả, bó…), nên Báo cáo vẫn đúng
     function useStep(foodId) {
       const today = todayString();
       const food = findFood(appData, foodId);
@@ -188,7 +188,7 @@
       }
       refreshPage();
       showToast(findFood(appData, foodId).quantity > 0
-        ? "Đã ghi dùng " + amountText + " " + food.name + ". Ghi nhầm thì xóa ở Nhật ký."
+        ? "Đã ghi dùng " + amountText + " " + food.name + ". Ghi nhầm thì xóa ở trang chi tiết món."
         : food.name + " đã dùng hết, chuyển sang mục Đã hết.");
     }
 
