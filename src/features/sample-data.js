@@ -2,7 +2,7 @@
 // Ngày được tính lệch so với hôm nay, để lúc nào nạp cũng có đủ các trạng thái.
 
 // [tên, nhóm, số lượng, đơn vị, hạn: số ngày so với hôm nay (null = không nhập), vị trí]
-// Tất cả đều là đồ để trong tủ lạnh; tên khớp với nguyên liệu để có gợi ý món
+// Tất cả đều là đồ để trong tủ lạnh; tên khớp với nguyên liệu để có gợi ý món (trừ đồ "Dùng ngay")
 const SAMPLE_FOODS = [
   ["Sữa tươi", "Sữa & chế phẩm", 2, "hộp", 0, "Ngăn mát"],
   ["Cà chua", "Rau củ", 0.5, "kg", -1, "Ngăn mát"],
@@ -11,6 +11,7 @@ const SAMPLE_FOODS = [
   ["Táo", "Trái cây", 1.2, "kg", 9, "Ngăn mát"],
   ["Thịt heo xay", "Thịt", 0.3, "kg", null, "Ngăn đông"],
   ["Hành lá", "Rau củ", 1, "bó", 6, "Ngăn mát"],
+  ["Sữa chua", "Dùng ngay", 4, "hộp", 2, "Ngăn mát"],
 ];
 
 // [vị trí món trong SAMPLE_FOODS, loại, số lượng, đơn vị, số ngày trước hôm nay, lý do]

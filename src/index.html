@@ -145,7 +145,10 @@
             el("p", { class: "muted", text: getDaysText(daysLeft) + " • Còn " + formatQuantity(food.quantity, food.unit) }),
           ),
           el("div", { class: "alert-actions button-pair" },
-            linkButton("Đề xuất món", null, "fridge-cook.html?thuc-pham=" + encodeURIComponent(food.id), "button button-outline", "Đề xuất món nấu với " + food.name),
+            // Đồ "Dùng ngay" thì ghi nhận dùng luôn; đồ cần nấu thì đề xuất món
+            isReadyToEat(food)
+              ? linkButton("Dùng", null, recordUrl(food.id, "used"), "button button-outline", "Dùng " + food.name)
+              : linkButton("Đề xuất món", null, "fridge-cook.html?thuc-pham=" + encodeURIComponent(food.id), "button button-outline", "Đề xuất món nấu với " + food.name),
             linkButton("Bỏ đi", null, recordUrl(food.id, "discarded"), "button", "Bỏ đi " + food.name),
           ),
         ));

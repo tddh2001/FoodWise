@@ -88,7 +88,8 @@ function findIngredientForFood(foodName) {
 function getStockByIngredient(data, today) {
   const stock = {};
   for (const food of getFoodsInStock(data)) {
-    const ingredient = findIngredientForFood(food.name);
+    // Đồ "Dùng ngay" (bánh, kẹo, sữa chua…) không phải nguyên liệu nấu ăn
+    const ingredient = isReadyToEat(food) ? null : findIngredientForFood(food.name);
     if (!ingredient) {
       continue;
     }

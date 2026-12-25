@@ -3,8 +3,16 @@
 
 const FOOD_GROUPS = [
   "Rau củ", "Trái cây", "Thịt", "Cá & hải sản", "Trứng", "Sữa & chế phẩm",
-  "Đồ uống", "Ngũ cốc & tinh bột", "Gia vị", "Đồ khô & đóng hộp", "Khác",
+  "Đồ uống", "Ngũ cốc & tinh bột", "Gia vị", "Đồ khô & đóng hộp", "Dùng ngay", "Khác",
 ];
+
+// Nhóm "Dùng ngay": sữa chua, bánh, kẹo, đồ ăn nhanh… ăn được luôn, không cần nấu.
+// Món nhóm này không được dùng để gợi ý món nấu; ở Tổng quan có nút "Dùng" thay cho "Đề xuất món".
+const READY_GROUP = "Dùng ngay";
+
+function isReadyToEat(food) {
+  return food.group === READY_GROUP;
+}
 
 // FoodWise chỉ quản lý đồ ăn trong tủ lạnh, nên vị trí là các ngăn của tủ
 const LOCATIONS = ["Ngăn mát", "Ngăn đông", "Cửa tủ"];

@@ -373,3 +373,12 @@ test("Đăng nhập: kiểm tra tên, lưu, đăng xuất chỉ quên tên", () 
   assert.equal(app.run("getUserName()"), "");
   assert.equal(app.run("appData.members.length"), 1);
 });
+
+test("Nhóm Dùng ngay: không tính là nguyên liệu nấu ăn", () => {
+  const app = setup();
+  app.addFood("Thịt bò", "500", "g");
+  assert.ok(app.run("getStockByIngredient(data, '" + TODAY + "')['thit-bo']"));
+  app.run("data.foods[0].group = READY_GROUP;");
+  assert.equal(app.run("isReadyToEat(data.foods[0])"), true);
+  assert.equal(app.run("getStockByIngredient(data, '" + TODAY + "')['thit-bo']"), undefined);
+});
