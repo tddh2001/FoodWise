@@ -142,9 +142,17 @@
       document.getElementById("reason-area").hidden = false;
       const noteField = document.getElementById("reason-note-field");
       const choices = document.getElementById("reason-choices");
+      const reasonError = document.getElementById("reason-error");
       for (const reason of DISCARD_REASONS) {
         const radio = el("input", { type: "radio", name: "reason", value: reason.key });
-        radio.addEventListener("change", () => { noteField.hidden = reason.key !== "other"; });
+        radio.addEventListener("change", () => {
+          noteField.hidden = reason.key !== "other";
+          // Đã chọn lý do thì xóa dòng báo "Hãy chọn lý do bỏ đi."
+          clearElement(reasonError);
+          for (const input of choices.querySelectorAll("input")) {
+            input.setAttribute("aria-invalid", "false");
+          }
+        });
         choices.appendChild(el("label", { class: "choice" }, radio, reason.label));
       }
     }

@@ -1391,6 +1391,9 @@ fieldset.field {
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
+  /* Lựa chọn dạng nút (hộp thoại đổi món) dùng phông của trang, không dùng phông mặc định của nút */
+  font: inherit;
+  color: inherit;
   cursor: pointer;
 }
 
