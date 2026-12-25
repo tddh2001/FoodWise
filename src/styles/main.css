@@ -14,7 +14,10 @@
 
 body {
   margin: 0;
-  background: var(--color-surface-base);
+  /* Nền chấm như trang sổ tay */
+  background-color: var(--color-surface-base);
+  background-image: radial-gradient(var(--color-paper-dot) 1px, transparent 1.5px);
+  background-size: var(--space-5) var(--space-5);
   color: var(--color-ink-primary);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
@@ -26,9 +29,18 @@ h1, h2, h3 {
   line-height: var(--line-height-tight);
 }
 
-/* Tiêu đề, logo và các con số lớn dùng phông có chân */
-h1, h2, .card-title, .logo, .stat-value {
+/* Tiêu đề, logo và các con số lớn dùng phông như chữ viết tay */
+h1, h2, .card-title, .logo, .stat-value, .start-logo {
   font-family: var(--font-family-heading);
+}
+
+/* Tiêu đề trang được gạch bút dạ quang bên dưới */
+h1 {
+  text-decoration: underline;
+  text-decoration-color: var(--color-highlight);
+  text-decoration-thickness: 0.4em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: -0.2em;
 }
 
 h1 {

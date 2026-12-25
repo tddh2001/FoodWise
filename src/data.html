@@ -64,6 +64,13 @@
           <div><dt>Số lần ghi nhận bỏ đi</dt><dd id="count-discarded">0</dd></div>
         </dl>
       </section>
+
+      <!-- Đặt lại từ đầu: xóa hết dữ liệu trên máy này -->
+      <section class="card">
+        <h2 class="card-title">Đặt lại từ đầu</h2>
+        <p class="muted">Xóa toàn bộ thực phẩm, ghi nhận, thực đơn, danh sách đi chợ, món nhà mình, gia đình và tên đăng nhập trên máy này. Ứng dụng sẽ trở lại như lúc mới mở.</p>
+        <button type="button" class="button button-block button-danger" id="reset-button"><span>Đặt lại từ đầu</span></button>
+      </section>
     </div>
   </main>
 
@@ -200,6 +207,45 @@
       });
     }
 
+    // Đặt lại từ đầu: hỏi lại, gợi ý sao lưu trước, rồi xóa hết và quay về màn Đăng nhập
+    function confirmReset() {
+      showDialog({
+        title: "Đặt lại từ đầu?",
+        iconName: "warning",
+        content: [
+          "Toàn bộ dữ liệu trên máy này sẽ bị xóa, kể cả tên đăng nhập. Không thể hoàn tác.",
+          "Nếu muốn giữ lại, hãy bấm \"Sao lưu trước\" để tải tệp sao lưu.",
+        ],
+        buttons: [
+          { text: "Hủy" },
+          {
+            text: "Sao lưu trước",
+            iconName: "download",
+            onClick: () => {
+              if (isDataEmpty(appData)) {
+                showToast("Chưa có dữ liệu để sao lưu.");
+              } else {
+                downloadBackup();
+              }
+              return false; // Giữ hộp thoại mở để đặt lại tiếp
+            },
+          },
+          {
+            text: "Xóa hết",
+            kind: "danger",
+            onClick: () => {
+              if (!replaceAllData(createEmptyData())) {
+                showSaveErrorDialog();
+                return;
+              }
+              clearUserName();
+              location.replace("login.html");
+            },
+          },
+        ],
+      });
+    }
+
     // Bắt đầu trang
     drawIcons();
     if (startPage(false)) {
@@ -211,6 +257,7 @@
 
       restoreButton.addEventListener("click", () => fileInput.click());
       fileInput.addEventListener("change", readBackupFile);
+      document.getElementById("reset-button").addEventListener("click", confirmReset);
 
       if (isEmpty) {
         const sampleButton = document.getElementById("sample-button");
